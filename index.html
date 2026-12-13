@@ -7,8 +7,9 @@
 <meta name="description" content="Sat 19 Dec, 7 pm, Domlur. Secret Santa, potluck, Nandana's farewell and cake for Aditya. RSVP and claim your dish here.">
 <meta property="og:title" content="Secret Santa & a send-off for Nandana">
 <meta property="og:description" content="Sat 19 Dec, 7 pm, Domlur. RSVP, claim your potluck dish and find out who you're gifting.">
-<meta property="og:image" content="https://ananditawagh.github.io/Christmas-Party/og.png">
+<meta property="og:image" content="https://party.ananditawagh.com/og.png">
 <meta property="og:type" content="website">
+<meta property="og:url" content="https://party.ananditawagh.com/">
 <meta name="theme-color" content="#0f3a29">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -60,7 +61,7 @@ input,textarea{font:16px Figtree,system-ui,sans-serif;width:100%;padding:12px;bo
   <div class="wrap">
     <div>
       <p class="kick">You're invited · Saturday 19 December</p>
-      <h1>Secret Santa & a send-off for Nandana</h1>
+      <h1>Secret Santa & a send‑off for Nandana</h1>
       <p class="sub">Nandana is leaving Bangalore for her master's in Germany, and Aditya's birthday is on the 23rd. Let's do Christmas properly: food, gifts, cake, and staying up as late as we like.</p>
       <div class="facts">
         <div><b>When</b><span>Sat 19 Dec, 7 pm onwards</span></div>
@@ -73,8 +74,8 @@ input,textarea{font:16px Figtree,system-ui,sans-serif;width:100%;padding:12px;bo
         <a class="a2" href="https://uap.mygate.com/grp-invite/6b1e9eafbc38c200429da8bd" target="_blank" rel="noopener">Get your MyGate gate pass</a>
       </div>
       <div class="cal"><b>Save the date</b>
-        <a href="https://calendar.google.com/calendar/render?action=TEMPLATE&amp;text=Christmas+Secret+Santa+%2B+Nandana%27s+farewell&amp;dates=20261219T133000Z%2F20261219T193000Z&amp;details=Secret+Santa%2C+potluck+and+a+send-off+for+Nandana+before+she+leaves+for+Germany.%0ADress+code%3A+red%2C+green+or+white.%0AMaps%3A+https%3A%2F%2Fmaps.app.goo.gl%2FS5QgVsoMVV5KDm8r8%0AGate+pass+%28MyGate%29%3A+https%3A%2F%2Fuap.mygate.com%2Fgrp-invite%2F6b1e9eafbc38c200429da8bd&amp;location=E+Block+026%2C+Natasha+Golf+View+Apartments%2C+Domlur%2C+Bangalore&amp;ctz=Asia%2FKolkata" target="_blank" rel="noopener">Google Calendar</a>
-        <button type="button" id="ics">Apple / iPhone</button>
+        <a href="https://calendar.google.com/calendar/render?action=TEMPLATE&amp;text=Christmas+Secret+Santa+%2B+Nandana%27s+farewell&amp;dates=20261219T133000Z%2F20261219T193000Z&amp;details=Secret+Santa%2C+potluck+and+a+send-off+for+Nandana+before+she+leaves+for+Germany.%0ADress+code%3A+red%2C+green+or+white.%0AMaps%3A+https%3A%2F%2Fmaps.app.goo.gl%2FS5QgVsoMVV5KDm8r8%0AGate+pass+%28MyGate%29%3A+https%3A%2F%2Fuap.mygate.com%2Fgrp-invite%2F6b1e9eafbc38c200429da8bd&amp;location=E+Block+026%2C+Natasha+Golf+View+Apartments%2C+Domlur%2C+Bangalore&amp;ctz=Asia%2FKolkata" target="_blank" rel="noopener">Google</a>
+        <button type="button" id="ics">Apple</button>
         <a href="https://outlook.live.com/calendar/0/deeplink/compose?path=%2Fcalendar%2Faction%2Fcompose&amp;rru=addevent&amp;subject=Christmas+Secret+Santa+%2B+Nandana%27s+farewell&amp;startdt=2026-12-19T19%3A00%3A00%2B05%3A30&amp;enddt=2026-12-20T01%3A00%3A00%2B05%3A30&amp;location=E+Block+026%2C+Natasha+Golf+View+Apartments%2C+Domlur%2C+Bangalore&amp;body=Secret+Santa%2C+potluck+and+a+send-off+for+Nandana+before+she+leaves+for+Germany.%0ADress+code%3A+red%2C+green+or+white.%0AMaps%3A+https%3A%2F%2Fmaps.app.goo.gl%2FS5QgVsoMVV5KDm8r8%0AGate+pass+%28MyGate%29%3A+https%3A%2F%2Fuap.mygate.com%2Fgrp-invite%2F6b1e9eafbc38c200429da8bd" target="_blank" rel="noopener">Outlook</a>
       </div>
       <span class="count" id="count"></span>
@@ -280,11 +281,11 @@ th{font-size:13px;color:var(--mute);font-weight:600}
     <div class="hgrid">
       <div class="card">
         <h3 style="font-size:22px;margin-bottom:8px">RSVPs</h3>
-        <table class="stack"><thead><tr><th>Name</th><th>Status</th><th>Joined</th><th></th></tr></thead><tbody id="hrsvp"></tbody></table>
+        <div class="hlist" id="hrsvp"></div>
       </div>
       <div class="card">
         <h3 style="font-size:22px;margin-bottom:8px">Potluck</h3>
-        <table class="stack"><thead><tr><th>Item</th><th>Who</th><th>Bringing</th><th></th></tr></thead><tbody id="hpot"></tbody></table>
+        <div class="hlist" id="hpot"></div>
       </div>
     </div>
     <div class="card" style="margin-top:16px">
@@ -331,6 +332,64 @@ footer{padding:28px 0 40px;text-align:center;color:var(--mute);font-size:14px}
 </div>
 <footer>Merry Christmas · Domlur, 19 December · <a href="#" id="hostlink" style="color:inherit">Host sign-in</a></footer>
 
+<style>
+.hrow{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
+.hrow:last-child{border-bottom:0}
+.hrow b{display:flex;align-items:center;gap:8px}
+.hrow .note{display:block;margin-top:2px;font-size:14px}
+.hrow button{flex:none}
+.dot{width:10px;height:10px;border-radius:50%;background:#b8b8b0;display:inline-block}
+.dot.going{background:var(--ok)}.dot.no{background:var(--red)}
+.slot [data-claim]{width:100%;min-height:46px;font-size:16px}
+@media(max-width:600px){
+  section{padding:40px 0}
+  h2{font-size:30px}
+  .lede{font-size:15.5px;margin-bottom:18px}
+  .card{padding:18px;border-radius:16px}
+  .hero .wrap{gap:0;padding-bottom:32px}
+  .art{max-width:230px;margin:0 auto 4px}
+  .art svg{max-height:230px}
+  .kick{font-size:14px}
+  .hero h1{font-size:36px;margin:8px 0 12px}
+  .hero p.sub{font-size:16px;margin-bottom:20px}
+  .facts{grid-template-columns:1fr;gap:0;margin-bottom:22px}
+  .facts div{display:grid;grid-template-columns:92px minmax(0,1fr);gap:12px;padding:11px 0;align-items:baseline}
+  .facts b{font-size:13px}
+  .facts span{font-size:16px;line-height:1.4}
+  .sw{width:16px;height:16px}
+  .cta{display:grid;grid-template-columns:1fr;gap:10px}
+  .cta a{justify-content:center;min-height:50px;font-size:16px}
+  .cal{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:20px}
+  .cal b{grid-column:1/-1;margin:0}
+  .cal a,.cal button{justify-content:center;text-align:center;font-size:14px;padding:6px 6px;min-height:44px;line-height:1.2}
+  .count{margin-top:16px}
+  .bye{padding:32px 0}.bye h3{font-size:28px}.bye p{font-size:16px}
+  .bday{padding:24px 0}
+  .bday .wrap{display:grid;grid-template-columns:48px minmax(0,1fr);gap:14px;align-items:start}
+  .bday svg{width:48px;height:48px}
+  .bday h3{font-size:22px}
+  .bday p{font-size:15px}
+  #gate .names{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+  .chip{padding:8px 10px;font-size:15px;gap:7px}
+  .chip i{flex:none;width:10px;height:10px}
+  .mebar.on{gap:12px}
+  .seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:12px 0}
+  .seg button{padding:6px 4px;font-size:14px;min-height:48px;line-height:1.2}
+  #savehint{width:100%;margin-bottom:6px}
+  .slots{gap:12px}
+  .slot{min-height:0;gap:6px}
+  .slot h3{font-size:21px}
+  .acts .btn{min-height:48px;font-size:16px}
+  .reveal{min-height:180px;padding:24px 18px}
+  .rules{padding-left:20px;margin:0}.rules li{font-size:15px}
+  .hgrid{gap:12px}
+  .hbtns{display:grid;grid-template-columns:1fr}.hbtns button{width:100%}
+  footer{padding:24px 0 calc(36px + env(safe-area-inset-bottom))}
+  .ov{align-items:flex-end;padding:0}
+  .ov .card{max-width:none;border-radius:20px 20px 0 0;padding:24px 18px calc(24px + env(safe-area-inset-bottom))}
+  .toast{bottom:calc(16px + env(safe-area-inset-bottom));width:max-content;text-align:center}
+}
+</style>
 <script src="https://cdn.jsdelivr.net/npm/appwrite@29.4.0/dist/iife/sdk.js"></script>
 <script>
 {
@@ -540,8 +599,9 @@ function renderHost(){
   $("hostlink").textContent=owner?"Host sign-out":"Host sign-in";
   if(!owner){$("host").classList.remove("on");return}
   $("host").classList.add("on");
-  $("hrsvp").innerHTML=ALL.map(n=>`<tr><td>${n}</td><td>${({going:"In",maybe:"Not sure",no:"Can't"})[status(n)]}</td><td>${guests[n]?"Yes":"Not yet"}</td><td>${guests[n]?`<button class="ghost mini" data-reset="${n}">Unlink</button>`:""}</td></tr>`).join("");
-  $("hpot").innerHTML=SLOTS.map(s=>{const c=pot[s.id];return`<tr><td>${s.t}</td><td>${c?.by?esc(c.by):"Open"}</td><td>${c?.by?esc(c.dish)+" ("+(c.mode==="buy"?"buying":"making")+")":""}</td><td>${c?.by?`<button class="ghost mini" data-clear="${s.id}">Clear</button>`:""}</td></tr>`}).join("");
+  const SL={going:"In",maybe:"Not sure",no:"Can't make it"};
+  $("hrsvp").innerHTML=ALL.map(n=>`<div class="hrow"><div><b><i class="dot ${status(n)}"></i>${n}</b><span class="note">${SL[status(n)]} · ${guests[n]?"Joined":"Hasn't opened the page yet"}</span></div>${guests[n]?`<button class="ghost mini" data-reset="${n}">Unlink</button>`:""}</div>`).join("");
+  $("hpot").innerHTML=SLOTS.map(s=>{const c=pot[s.id];return`<div class="hrow"><div><b>${s.t}</b><span class="note">${c?.by?esc(c.by)+" · "+esc(c.dish)+" ("+(c.mode==="buy"?"buying":"making")+")":"Open"}</span></div>${c?.by?`<button class="ghost mini" data-clear="${s.id}">Clear</button>`:""}</div>`}).join("");
   const g=going(),unjoined=g.filter(n=>!guests[n]);
   let msg=meta?`Assigned for ${meta.people.length}: ${meta.people.join(", ")}. `:`Not assigned yet. ${g.length} people are in: ${g.join(", ")}. `;
   const added=meta?g.filter(n=>!meta.people.includes(n)):[],gone=meta?meta.people.filter(n=>!g.includes(n)):[];
