@@ -291,6 +291,9 @@ th{font-size:13px;color:var(--mute);font-weight:600}
     <div class="card" style="margin-top:16px">
       <h3 style="font-size:22px;margin-bottom:8px">Assign Secret Santas</h3>
       <p id="hdraw" style="margin:0"></p>
+      <label for="rules" style="display:block;margin-top:14px"><b>Your private rules</b> <span class="note">(saved only on this device, never online)</span></label>
+      <textarea id="rules" rows="6" spellcheck="false" style="margin-top:8px;font-family:ui-monospace,Menlo,monospace;font-size:15px" placeholder="One rule per line:&#10;Name > Name   (first must gift second)&#10;Name x Name   (never paired, either way)"></textarea>
+      <p class="note" id="rulesmsg" style="margin:6px 0 0"></p>
       <div class="hbtns">
         <button class="btn" id="drawbtn">Assign Secret Santas</button>
         <button class="ghost" id="copybtn">Copy summary for WhatsApp</button>
@@ -394,7 +397,7 @@ footer{padding:28px 0 40px;text-align:center;color:var(--mute);font-size:14px}
 <script src="https://cdn.jsdelivr.net/npm/appwrite@29.4.0/dist/iife/sdk.js"></script>
 <script>
 {
-const ENDPOINT="https://sgp.cloud.appwrite.io/v1",PROJECT="6b1eaaa7003d97df1000",DB="party";
+const ENDPOINT="https://fra.cloud.appwrite.io/v1",PROJECT="688230070011fbf10e1a",DB="party";
 const CORE=["Anandita","Aditya","Mayank","Nandana","Roanna"];
 const MAYBE=["Niketh","Saurav","Nandika","Kritika"];
 const ALL=[...CORE,...MAYBE];
@@ -486,7 +489,7 @@ let pending=null;
 function askLink(n){
   if(!ready){toast("Still connecting, try again in a moment");return}
   if(me){if(n===me)$("mebar").scrollIntoView({behavior:"smooth",block:"center"});else toast(`This phone is linked to ${me}. Ask the host if that's wrong.`);return}
-  if(guests[n]){toast(`${n} is already linked to another phone. Ask the host if that's a mistake.`);return}
+  if(guests[n]?.uid){toast(`${n} is already linked to another phone. Ask the host if that's a mistake.`);return}
   pending=n;
   $("ovt").textContent=`Are you ${n}?`;
   $("ovp").textContent=`This links ${n} to this phone and browser. Come back on the same one to see who you're gifting.`;
@@ -499,7 +502,9 @@ $("pinform").addEventListener("submit",async e=>{
   try{
     const k=await makeKeys();
     if(!lsSet("xmas26-key-"+uid,k.priv)){$("pinerr").textContent="This browser is blocking storage (private mode?). Open the link in a normal tab.";return}
-    await A.db.createRow({...T("guests"),rowId:n,data:{uid,status:status(n),pubkey:k.pub}});
+    const P=Appwrite.Permission,R=Appwrite.Role,mine=[P.read(R.user(uid)),P.update(R.user(uid)),P.delete(R.user(uid))];
+    if(guests[n])await A.db.updateRow({...T("guests"),rowId:n,data:{uid,pubkey:k.pub},permissions:mine});
+    else await A.db.createRow({...T("guests"),rowId:n,data:{uid,status:status(n),pubkey:k.pub}});
     await loadGuests();renderAll();await loadAssign();renderSanta();
     $("ov").classList.remove("on");toast(`Hi ${n}! You're linked.`);
   }catch(err){$("pinerr").textContent=err?.code===409?`${n} was just linked on another phone.`:errMsg(err)}
@@ -595,15 +600,34 @@ async function renderSanta(){
 }
 $("revealbox").addEventListener("click",e=>{if(e.target.id==="rv"){revealed=true;renderSanta()}if(e.target.id==="hide"){revealed=false;renderSanta()}});
 
+/* host rules: kept in this browser only */
+function parseRules(txt){
+  const fixed=[],block=[],bad=[];
+  txt.split("\n").map(l=>l.trim()).filter(Boolean).forEach(l=>{
+    const m=l.match(/^([A-Za-z]+)\s*(>|x|X)\s*([A-Za-z]+)$/);
+    const fix=n=>ALL.find(a=>a.toLowerCase()===String(n).toLowerCase());
+    if(!m||!fix(m[1])||!fix(m[3])||fix(m[1])===fix(m[3])){bad.push(l);return}
+    (m[2]===">"?fixed:block).push([fix(m[1]),fix(m[3])]);
+  });
+  return{fixed,block,bad};
+}
+function showRules(){
+  const v=$("rules").value;lsSet("xmas26-rules",v);const p=parseRules(v);
+  $("rulesmsg").textContent=p.bad.length?`Can't read: ${p.bad.join(" · ")}. Use names from the guest list with > or x.`:`${p.fixed.length} must-gift and ${p.block.length} never-pair rules.`;
+  $("rulesmsg").style.color=p.bad.length?"var(--red)":"";
+}
+$("rules").value=lsGet("xmas26-rules")||"";
+$("rules").addEventListener("input",showRules);showRules();
+
 /* host */
 function renderHost(){
   $("hostlink").textContent=owner?"Host sign-out":"Host sign-in";
   if(!owner){$("host").classList.remove("on");return}
   $("host").classList.add("on");
   const SL={going:"In",maybe:"Not sure",no:"Can't make it"};
-  $("hrsvp").innerHTML=ALL.map(n=>`<div class="hrow"><div><b><i class="dot ${status(n)}"></i>${n}</b><span class="note">${SL[status(n)]} · ${guests[n]?"Joined":"Hasn't opened the page yet"}</span></div>${guests[n]?`<button class="ghost mini" data-reset="${n}">Unlink</button>`:""}</div>`).join("");
+  $("hrsvp").innerHTML=ALL.map(n=>`<div class="hrow"><div><b><i class="dot ${status(n)}"></i>${n}</b><span class="note">${SL[status(n)]} · ${guests[n]?.uid?"Joined":"Hasn't tapped their name yet"}</span></div>${guests[n]?.uid?`<button class="ghost mini" data-reset="${n}">Unlink</button>`:""}</div>`).join("");
   $("hpot").innerHTML=SLOTS.map(s=>{const c=pot[s.id];return`<div class="hrow"><div><b>${s.t}</b><span class="note">${c?.by?esc(c.by)+" · "+esc(c.dish)+" ("+(c.mode==="buy"?"buying":"making")+")":"Open"}</span></div>${c?.by?`<button class="ghost mini" data-clear="${s.id}">Clear</button>`:""}</div>`}).join("");
-  const g=going(),unjoined=g.filter(n=>!guests[n]);
+  const g=going(),unjoined=g.filter(n=>!guests[n]?.uid);
   let msg=meta?`Assigned for ${meta.people.length}: ${meta.people.join(", ")}. `:`Not assigned yet. ${g.length} people are in: ${g.join(", ")}. `;
   const added=meta?g.filter(n=>!meta.people.includes(n)):[],gone=meta?meta.people.filter(n=>!g.includes(n)):[];
   if(added.length||gone.length)msg+=`RSVPs changed since (${[...added.map(n=>"+"+n),...gone.map(n=>"−"+n)].join(", ")}). Reassign to update. `;
@@ -613,7 +637,7 @@ function renderHost(){
 }
 $("host").addEventListener("click",async e=>{
   const t=e.target;
-  if(t.dataset.reset){try{await A.db.deleteRow({...T("guests"),rowId:t.dataset.reset});await loadGuests();renderAll();toast(t.dataset.reset+" unlinked. They can tap their name again.")}catch(err){toast(errMsg(err))}}
+  if(t.dataset.reset){try{await A.db.updateRow({...T("guests"),rowId:t.dataset.reset,data:{uid:null,pubkey:null},permissions:[Appwrite.Permission.update(Appwrite.Role.users())]});await loadGuests();renderAll();toast(t.dataset.reset+" unlinked. They can tap their name again.")}catch(err){toast(errMsg(err))}}
   if(t.dataset.clear){try{await A.db.deleteRow({...T("potluck"),rowId:t.dataset.clear});delete pot[t.dataset.clear];renderPot(true);renderHost();toast("Cleared")}catch(err){toast(errMsg(err))}}
 });
 $("drawbtn").onclick=async()=>{
@@ -625,7 +649,7 @@ $("drawbtn").onclick=async()=>{
   armed=false;
   const btn=$("drawbtn");btn.disabled=true;btn.textContent="Assigning…";
   try{
-    const rules=JSON.parse((await A.db.getRow({...T("hostonly"),rowId:"rules"})).json);
+    const rules=parseRules($("rules").value);if(rules.bad.length)throw{msg:"Fix the highlighted rule lines first."};
     let res=makeDraw(people,rules.fixed||[],rules.block||[]);
     if(!res)throw{msg:"No valid assignment with these rules. Check RSVPs."};
     for(const g of people)await A.db.upsertRow({...T("assign"),rowId:g,data:{box:await seal(guests[g].pubkey,res[g])}});
@@ -633,7 +657,7 @@ $("drawbtn").onclick=async()=>{
     for(const n of meta?.people||[])if(!people.includes(n))await A.db.deleteRow({...T("assign"),rowId:n}).catch(()=>{});
     await A.db.upsertRow({...T("assign"),rowId:"meta",data:{box:JSON.stringify({people,at:Date.now()})}});
     await loadAssign();renderSanta();toast("Done! Everyone can reveal their person now.");
-  }catch(err){toast(err?.msg||(err?.code===404?"Your rules row is missing in Appwrite (hostonly → rules).":errMsg(err)))}
+  }catch(err){toast(err?.msg||errMsg(err))}
   btn.disabled=false;renderHost();
 };
 $("copybtn").onclick=async()=>{
