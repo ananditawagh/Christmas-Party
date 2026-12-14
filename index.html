@@ -324,9 +324,10 @@ footer{padding:28px 0 40px;text-align:center;color:var(--mute);font-size:14px}
     <h3 id="hovt" style="font-size:26px">Host sign-in</h3>
     <form id="hform" style="display:grid;gap:10px;margin-top:12px">
       <input id="hemail" type="email" autocomplete="username" placeholder="Email" required style="font-size:16px;letter-spacing:0;text-align:left;margin:0">
-      <input id="hpass" type="password" autocomplete="current-password" placeholder="Password" required style="font-size:16px;letter-spacing:0;text-align:left;margin:0">
+      <p id="hnote" class="note" style="font-size:15px;margin:0">Enter your host email and we'll send you a 6-digit code.</p>
+      <input id="hcode" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="6-digit code" hidden style="font-size:22px;letter-spacing:.3em;text-align:center;margin:0">
       <p id="herr" class="note" style="color:var(--red);min-height:1.2em;margin:0"></p>
-      <div style="display:flex;gap:10px"><button class="btn" type="submit" style="flex:1">Sign in</button><button class="ghost" type="button" id="hx">Cancel</button></div>
+      <div style="display:flex;gap:10px"><button class="btn" type="submit" id="hbtn" style="flex:1">Send code</button><button class="ghost" type="button" id="hx">Cancel</button></div>
     </form>
   </div>
 </div>
@@ -648,14 +649,24 @@ $("hostlink").onclick=async e=>{
   if(owner){try{await A.account.deleteSession({sessionId:"current"})}catch(e){}location.reload();return}
   $("hov").classList.add("on");setTimeout(()=>$("hemail").focus(),30);
 };
-$("hx").onclick=()=>$("hov").classList.remove("on");
+let htok=null;
+$("hx").onclick=()=>{if(htok)location.reload();else $("hov").classList.remove("on")};
 $("hform").addEventListener("submit",async e=>{
-  e.preventDefault();$("herr").textContent="";
+  e.preventDefault();$("herr").textContent="";const btn=$("hbtn");btn.disabled=true;
   try{
-    try{await A.account.deleteSession({sessionId:"current"})}catch(e){}
-    await A.account.createEmailPasswordSession({email:$("hemail").value.trim(),password:$("hpass").value});
-    location.reload();
-  }catch(err){$("herr").textContent=err?.code===401?"Wrong email or password.":errMsg(err)}
+    if(!htok){
+      const email=$("hemail").value.trim();
+      try{await A.account.deleteSession({sessionId:"current"})}catch(e){}
+      htok=await A.account.createEmailToken({userId:Appwrite.ID.unique(),email});
+      $("hemail").readOnly=true;$("hcode").hidden=false;$("hcode").required=true;
+      $("hnote").textContent=`We've emailed a 6-digit code to ${email}. It can take a minute; check spam too.`;
+      btn.textContent="Sign in";$("hcode").focus();
+    }else{
+      await A.account.createSession({userId:htok.userId,secret:$("hcode").value.trim()});
+      location.reload();
+    }
+  }catch(err){$("herr").textContent=htok?(err?.code===401?"That code didn't work. Check it and try again.":errMsg(err)):(err?.code===429?"Too many tries. Wait a minute and try again.":"Couldn't send the code. Check the email and try again.")}
+  finally{btn.disabled=false}
 });
 
 /* calendar file */
