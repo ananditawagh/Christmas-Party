@@ -67,7 +67,7 @@ input,textarea{font:16px Figtree,system-ui,sans-serif;width:100%;padding:12px;bo
       <h1>Secret Santa & a send‑off for Nandana</h1>
       <p class="sub">Nandana is leaving Bangalore for her master's in Germany, and Aditya's birthday is on the 23rd. Let's do Christmas properly: food, gifts, cake, and staying up as late as we like.</p>
       <div class="facts">
-        <div><b>When</b><span>Sat 19 Dec, 6 pm onwards</span></div>
+        <div><b>When</b><span>Sat 19 Dec, 6 pm at home, then Skyye around 10 pm</span></div>
         <div><b>Where</b><span>E Block 026, Natasha Golf View Apartments, Domlur</span></div>
         <div><b>Dress code</b><span class="dress"><i class="sw" style="background:#d42a3c"></i><i class="sw" style="background:#2f8f5b"></i><i class="sw" style="background:#fff"></i> Red, green or white</span></div>
         <div><b>Secret Santa budget</b><span>₹1,000 – ₹1,500</span></div>
@@ -77,9 +77,9 @@ input,textarea{font:16px Figtree,system-ui,sans-serif;width:100%;padding:12px;bo
         <a class="a2" href="https://uap.mygate.com/grp-invite/6b1e9eafbc38c200429da8bd" target="_blank" rel="noopener">Get your MyGate gate pass</a>
       </div>
       <div class="cal"><b>Save the date</b>
-        <a href="https://calendar.google.com/calendar/render?action=TEMPLATE&amp;text=Christmas+Secret+Santa+%2B+Nandana%27s+farewell&amp;dates=20261219T123000Z%2F20261219T193000Z&amp;details=Secret+Santa%2C+potluck+and+a+send-off+for+Nandana+before+she+leaves+for+Germany.%0ADress+code%3A+red%2C+green+or+white.%0AMaps%3A+https%3A%2F%2Fmaps.app.goo.gl%2FS5QgVsoMVV5KDm8r8%0AGate+pass+%28MyGate%29%3A+https%3A%2F%2Fuap.mygate.com%2Fgrp-invite%2F6b1e9eafbc38c200429da8bd&amp;location=E+Block+026%2C+Natasha+Golf+View+Apartments%2C+Domlur%2C+Bangalore&amp;ctz=Asia%2FKolkata" target="_blank" rel="noopener">Google</a>
+        <a href="https://calendar.google.com/calendar/render?action=TEMPLATE&amp;text=Christmas+Secret+Santa+%2B+Nandana%27s+farewell&amp;dates=20261219T123000Z%2F20261219T193000Z&amp;details=Secret+Santa%2C+potluck+and+a+send-off+for+Nandana+before+she+leaves+for+Germany.%0ADress+code%3A+red%2C+green+or+white.%0AMaps%3A+https%3A%2F%2Fmaps.app.goo.gl%2FS5QgVsoMVV5KDm8r8%0AGate+pass+%28MyGate%29%3A+https%3A%2F%2Fuap.mygate.com%2Fgrp-invite%2F6b1e9eafbc38c200429da8bd%0AAround+10+pm%3A+we+head+to+Skyye%2C+UB+City+%28carry+a+photo+ID%29.&amp;location=E+Block+026%2C+Natasha+Golf+View+Apartments%2C+Domlur%2C+Bangalore&amp;ctz=Asia%2FKolkata" target="_blank" rel="noopener">Google</a>
         <button type="button" id="ics">Apple</button>
-        <a href="https://outlook.live.com/calendar/0/deeplink/compose?path=%2Fcalendar%2Faction%2Fcompose&amp;rru=addevent&amp;subject=Christmas+Secret+Santa+%2B+Nandana%27s+farewell&amp;startdt=2026-12-19T18%3A00%3A00%2B05%3A30&amp;enddt=2026-12-20T01%3A00%3A00%2B05%3A30&amp;location=E+Block+026%2C+Natasha+Golf+View+Apartments%2C+Domlur%2C+Bangalore&amp;body=Secret+Santa%2C+potluck+and+a+send-off+for+Nandana+before+she+leaves+for+Germany.%0ADress+code%3A+red%2C+green+or+white.%0AMaps%3A+https%3A%2F%2Fmaps.app.goo.gl%2FS5QgVsoMVV5KDm8r8%0AGate+pass+%28MyGate%29%3A+https%3A%2F%2Fuap.mygate.com%2Fgrp-invite%2F6b1e9eafbc38c200429da8bd" target="_blank" rel="noopener">Outlook</a>
+        <a href="https://outlook.live.com/calendar/0/deeplink/compose?path=%2Fcalendar%2Faction%2Fcompose&amp;rru=addevent&amp;subject=Christmas+Secret+Santa+%2B+Nandana%27s+farewell&amp;startdt=2026-12-19T18%3A00%3A00%2B05%3A30&amp;enddt=2026-12-20T01%3A00%3A00%2B05%3A30&amp;location=E+Block+026%2C+Natasha+Golf+View+Apartments%2C+Domlur%2C+Bangalore&amp;body=Secret+Santa%2C+potluck+and+a+send-off+for+Nandana+before+she+leaves+for+Germany.%0ADress+code%3A+red%2C+green+or+white.%0AMaps%3A+https%3A%2F%2Fmaps.app.goo.gl%2FS5QgVsoMVV5KDm8r8%0AGate+pass+%28MyGate%29%3A+https%3A%2F%2Fuap.mygate.com%2Fgrp-invite%2F6b1e9eafbc38c200429da8bd%0AAround+10+pm%3A+we+head+to+Skyye%2C+UB+City+%28carry+a+photo+ID%29." target="_blank" rel="noopener">Outlook</a>
       </div>
       <span class="count" id="count"></span>
     </div>
@@ -110,6 +110,42 @@ input,textarea{font:16px Figtree,system-ui,sans-serif;width:100%;padding:12px;bo
     </div>
   </div>
 </header>
+
+<style>
+.plan{background:var(--snow);color:#14231b;padding:40px 0;border-bottom:1px solid var(--line)}
+:root[data-theme=dark] .plan{background:#13261d;color:var(--ink)}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .plan{background:#13261d;color:var(--ink)}}
+.plan h2{margin-bottom:18px}
+.stops{display:grid;grid-template-columns:minmax(0,1fr) 40px minmax(0,1fr);align-items:stretch;gap:0}
+.stop{border:1.5px solid var(--line);border-radius:16px;padding:18px;background:var(--card)}
+.stop .t{display:inline-block;font-weight:700;font-size:14px;background:var(--pine2);color:#fff;border-radius:999px;padding:3px 12px}
+.stop.night .t{background:var(--red)}
+.stop h3{font-size:24px;margin:10px 0 6px}
+.stop p{margin:0;color:var(--mute);font-size:15.5px}
+.stop a{display:inline-block;margin-top:10px;font-weight:700;color:var(--red)}
+.hop{display:flex;align-items:center;justify-content:center}
+.hop svg{width:32px;height:32px}
+@media(max-width:700px){.stops{grid-template-columns:1fr}.hop{height:36px}.hop svg{transform:rotate(90deg)}}
+</style>
+<section class="plan" id="plan">
+  <div class="wrap">
+    <h2>How the night goes</h2>
+    <div class="stops">
+      <div class="stop">
+        <span class="t">6 pm</span>
+        <h3>At home, Domlur</h3>
+        <p>Potluck dinner, cake for Nandana and Aditya, and the Secret Santa gift exchange.</p>
+      </div>
+      <div class="hop" aria-hidden="true"><svg viewBox="0 0 32 32"><path d="M4 16h22M19 9l7 7-7 7" fill="none" stroke="#d42a3c" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+      <div class="stop night">
+        <span class="t">Around 10 pm</span>
+        <h3>Skyye, UB City</h3>
+        <p>Then we head up to the rooftop at Skyye, because it's Nandana's wish and we're making it happen. Carry a photo ID, and keep your outfit smart enough for a rooftop bar.</p>
+        <a href="https://www.google.com/maps/search/?api=1&amp;query=Skyye%2C+UB+City%2C+Bengaluru" target="_blank" rel="noopener">Skyye on Maps</a>
+      </div>
+    </div>
+  </div>
+</section>
 
 <style>
 .bye{background:var(--red);color:#fff;padding:36px 0}
@@ -714,7 +750,7 @@ $("drawbtn").onclick=async()=>{
 $("copybtn").onclick=async()=>{
   const L=["Christmas + Nandana's farewell, Sat 19 Dec, 6 pm","","Who's in: "+going().join(", "),"","Potluck:"];
   visibleSlots().forEach(s=>{const c=pot[s.id];L.push(`• ${s.t}: ${c?.by?c.by+" — "+c.dish:"OPEN"}`)});
-  L.push("","Dress code: red, green or white","Secret Santa: "+(meta?"the draw is open, pull your chit on the invite page":"coming soon"),"",location.href.split("#")[0]);
+  L.push("","6 pm at home, then Skyye (UB City) around 10 pm","Dress code: red, green or white","Secret Santa: "+(meta?"the draw is open, pull your chit on the invite page":"coming soon"),"",location.href.split("#")[0]);
   try{await navigator.clipboard.writeText(L.join("\n"));toast("Copied")}catch(e){toast("Copy was blocked by the browser")}
 };
 
@@ -727,7 +763,7 @@ if(DEMO){
 
 /* calendar file */
 $("ics").onclick=()=>{if(DEMO){toast("Links to the real address are switched off in the demo");return}
-  const ics=["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//xmas26//EN","BEGIN:VEVENT","UID:xmas26-domlur@party","DTSTAMP:20261213T000000Z","DTSTART:20261219T123000Z","DTEND:20261219T193000Z","SUMMARY:Christmas Secret Santa + Nandana's farewell","LOCATION:E Block 026\\, Natasha Golf View Apartments\\, Domlur\\, Bangalore","DESCRIPTION:Secret Santa\\, potluck\\, a send-off for Nandana and cake for Aditya. Dress code: red\\, green or white.\\nMaps: https://maps.app.goo.gl/S5QgVsoMVV5KDm8r8\\nGate pass: https://uap.mygate.com/grp-invite/6b1e9eafbc38c200429da8bd","BEGIN:VALARM","TRIGGER:-PT3H","ACTION:DISPLAY","DESCRIPTION:Christmas party tonight","END:VALARM","END:VEVENT","END:VCALENDAR",""].join("\r\n");
+  const ics=["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//xmas26//EN","BEGIN:VEVENT","UID:xmas26-domlur@party","DTSTAMP:20261213T000000Z","DTSTART:20261219T123000Z","DTEND:20261219T193000Z","SUMMARY:Christmas Secret Santa + Nandana's farewell","LOCATION:E Block 026\\, Natasha Golf View Apartments\\, Domlur\\, Bangalore","DESCRIPTION:Secret Santa\\, potluck\\, a send-off for Nandana and cake for Aditya. Dress code: red\\, green or white.\\nAround 10 pm: Skyye\\, UB City (carry a photo ID).\\nMaps: https://maps.app.goo.gl/S5QgVsoMVV5KDm8r8\\nGate pass: https://uap.mygate.com/grp-invite/6b1e9eafbc38c200429da8bd","BEGIN:VALARM","TRIGGER:-PT3H","ACTION:DISPLAY","DESCRIPTION:Christmas party tonight","END:VALARM","END:VEVENT","END:VCALENDAR",""].join("\r\n");
   const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([ics],{type:"text/calendar"}));a.download="christmas-party.ics";document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);
 };
 /* plane: hold still if motion is reduced */
