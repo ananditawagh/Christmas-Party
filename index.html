@@ -175,7 +175,7 @@ input,textarea{font:16px Figtree,system-ui,sans-serif;width:100%;padding:12px;bo
 <section id="gate">
   <div class="wrap">
     <h2>Who's coming</h2>
-    <p class="lede">Tap your name to RSVP. No sign-up needed: your name gets linked to this phone, so nobody else can answer as you or see who you're gifting. Use the same phone and browser when you come back.</p>
+    <p class="lede">Tap your name to RSVP. No sign-up needed: this phone remembers who you are. Use the same phone and browser when you come back, since that's where your Secret Santa person opens.</p>
     <div class="banner" id="ro"></div>
     <div class="names" id="names"></div>
     <p class="note" id="tally"></p>
@@ -187,7 +187,7 @@ input,textarea{font:16px Figtree,system-ui,sans-serif;width:100%;padding:12px;bo
           <button data-s="maybe">Not sure yet</button>
           <button data-s="no">Can't make it</button>
         </div>
-        <p class="note" style="margin:0">Tapped the wrong name? Ask the host to unlink it.</p>
+        <button type="button" class="linkbtn" id="switchme" style="padding:6px 0">Not you? Switch name</button>
       </div>
       <div class="card">
         <label for="hint"><b>A hint for your Secret Santa</b> <span class="note">(optional, shown to whoever is gifting you)</span></label>
@@ -277,7 +277,7 @@ th{font-size:13px;color:var(--mute);font-weight:600}
 <section id="host">
   <div class="wrap">
     <h2>Host desk</h2>
-    <p class="lede">Only you see this. Everything updates live as people respond. Secret Santa pairings are locked so only each person's own phone can open them, not even you.</p>
+    <p class="lede">Opens only at this page's #host link. Everything updates live as people respond. Secret Santa pairings are locked so only each person's own phone can open them, not even you.</p>
     <div class="hgrid">
       <div class="card">
         <h3 style="font-size:22px;margin-bottom:8px">RSVPs</h3>
@@ -322,19 +322,7 @@ footer{padding:28px 0 40px;text-align:center;color:var(--mute);font-size:14px}
   </div>
 </div>
 <div class="toast" id="toast" role="status"></div>
-<div class="ov" id="hov" role="dialog" aria-modal="true" aria-labelledby="hovt">
-  <div class="card">
-    <h3 id="hovt" style="font-size:26px">Host sign-in</h3>
-    <form id="hform" style="display:grid;gap:10px;margin-top:12px">
-      <input id="hemail" type="email" autocomplete="username" placeholder="Email" required style="font-size:16px;letter-spacing:0;text-align:left;margin:0">
-      <p id="hnote" class="note" style="font-size:15px;margin:0">Enter your host email and we'll send you a 6-digit code.</p>
-      <input id="hcode" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="6-digit code" hidden style="font-size:22px;letter-spacing:.3em;text-align:center;margin:0">
-      <p id="herr" class="note" style="color:var(--red);min-height:1.2em;margin:0"></p>
-      <div style="display:flex;gap:10px"><button class="btn" type="submit" id="hbtn" style="flex:1">Send code</button><button class="ghost" type="button" id="hx">Cancel</button></div>
-    </form>
-  </div>
-</div>
-<footer>Merry Christmas · Domlur, 19 December · <a href="#" id="hostlink" style="color:inherit">Host sign-in</a></footer>
+<footer>Merry Christmas · Domlur, 19 December</footer>
 
 <style>
 .hrow{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
@@ -414,13 +402,13 @@ const SLOTS=[
 ];
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-let A=null,uid=null,owner=false,guests={},pot={},meta=null,mineBox=null,me=null,openSlot=null,revealed=false,armed=false,ready=false;
+let A=null,owner=location.hash==="#host",guests={},pot={},meta=null,mineBox=null,me=null,openSlot=null,revealed=false,armed=false,ready=false;
 
 const toast=m=>{const t=$("toast");t.textContent=m;t.classList.add("on");clearTimeout(toast.k);toast.k=setTimeout(()=>t.classList.remove("on"),3400)};
 const status=n=>guests[n]?.status||"none";
 const going=()=>ALL.filter(n=>status(n)==="going");
 const verified=()=>!!me;
-const whoAmI=()=>uid?ALL.find(n=>guests[n]?.uid===uid)||null:null;
+const whoAmI=()=>{const n=lsGet("xmas26-me");return ALL.includes(n)?n:null};
 const lsGet=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
 const lsSet=(k,v)=>{try{localStorage.setItem(k,v);return true}catch(e){return false}};
 function errMsg(e){const c=e?.code;if(c===409)return"Someone just took that.";if(c===401||c===403)return"You don't have permission to do that.";if(c===429)return"Too many tries. Wait a minute and try again.";return"Couldn't save. Check your connection and try again."}
@@ -437,7 +425,7 @@ async function makeKeys(){
   return{pub:b64(await crypto.subtle.exportKey("spki",kp.publicKey)),priv:JSON.stringify(await crypto.subtle.exportKey("jwk",kp.privateKey))};
 }
 async function seal(pub,text){const k=await crypto.subtle.importKey("spki",unb64(pub),ALG,false,["encrypt"]);return b64(await crypto.subtle.encrypt(ALG,k,new TextEncoder().encode(text)))}
-async function open_(box){const j=lsGet("xmas26-key-"+uid);if(!j)return null;const k=await crypto.subtle.importKey("jwk",JSON.parse(j),ALG,false,["decrypt"]);return new TextDecoder().decode(await crypto.subtle.decrypt(ALG,k,unb64(box)))}
+async function open_(box){const j=lsGet("xmas26-key-"+me);if(!j)return null;const k=await crypto.subtle.importKey("jwk",JSON.parse(j),ALG,false,["decrypt"]);return new TextDecoder().decode(await crypto.subtle.decrypt(ALG,k,unb64(box)))}
 
 /* Secret Santa assignment */
 function shuffle(a){a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
@@ -489,11 +477,11 @@ $("names").addEventListener("click",e=>{const b=e.target.closest("[data-n]");if(
 let pending=null;
 function askLink(n){
   if(!ready){toast("Still connecting, try again in a moment");return}
-  if(me){if(n===me)$("mebar").scrollIntoView({behavior:"smooth",block:"center"});else toast(`This phone is linked to ${me}. Ask the host if that's wrong.`);return}
-  if(guests[n]?.uid){toast(`${n} is already linked to another phone. Ask the host if that's a mistake.`);return}
+  if(n===me){$("mebar").scrollIntoView({behavior:"smooth",block:"center"});return}
   pending=n;
   $("ovt").textContent=`Are you ${n}?`;
-  $("ovp").textContent=`This links ${n} to this phone and browser. Come back on the same one to see who you're gifting.`;
+  const elsewhere=guests[n]?.pubkey&&!lsGet("xmas26-key-"+n);
+  $("ovp").textContent=elsewhere?`${n} is already set up on another phone. If you continue, ${n}'s Secret Santa will open on this phone instead.`:`This phone will remember you as ${n}. Come back on the same phone and browser to see who you're gifting.`;
   $("pinerr").textContent="";$("ov").classList.add("on");
 }
 $("ovx").onclick=()=>$("ov").classList.remove("on");
@@ -501,16 +489,19 @@ $("pinform").addEventListener("submit",async e=>{
   e.preventDefault();const n=pending,btn=e.target.querySelector("[type=submit]");
   btn.disabled=true;
   try{
-    const k=await makeKeys();
-    if(!lsSet("xmas26-key-"+uid,k.priv)){$("pinerr").textContent="This browser is blocking storage (private mode?). Open the link in a normal tab.";return}
-    const P=Appwrite.Permission,R=Appwrite.Role,mine=[P.read(R.user(uid)),P.update(R.user(uid)),P.delete(R.user(uid))];
-    if(guests[n])await A.db.updateRow({...T("guests"),rowId:n,data:{uid,pubkey:k.pub},permissions:mine});
-    else await A.db.createRow({...T("guests"),rowId:n,data:{uid,pubkey:k.pub}});
-    await loadGuests();renderAll();await loadAssign();renderSanta();
-    $("ov").classList.remove("on");toast(`Hi ${n}! You're linked.`);
-  }catch(err){$("pinerr").textContent=err?.code===409?`${n} was just linked on another phone.`:errMsg(err)}
+    if(!(guests[n]?.pubkey&&lsGet("xmas26-key-"+n))){
+      const k=await makeKeys();
+      if(!lsSet("xmas26-key-"+n,k.priv)){$("pinerr").textContent="This browser is blocking storage (private mode?). Open the link in a normal tab.";return}
+      if(guests[n])await A.db.updateRow({...T("guests"),rowId:n,data:{pubkey:k.pub}});
+      else await A.db.createRow({...T("guests"),rowId:n,data:{pubkey:k.pub}});
+    }
+    lsSet("xmas26-me",n);me=n;revealed=false;$("hint").dataset.dirty="";
+    await loadGuests();await loadAssign();renderAll();
+    $("ov").classList.remove("on");toast(`Hi ${n}!`);
+  }catch(err){$("pinerr").textContent=errMsg(err)}
   finally{btn.disabled=false}
 });
+$("switchme").onclick=()=>{try{localStorage.removeItem("xmas26-me")}catch(e){}me=null;revealed=false;mineBox=null;renderAll();$("gate").scrollIntoView({behavior:"smooth"})};
 
 $("rsvp").addEventListener("click",async e=>{
   const b=e.target.closest("[data-s]");if(!b||!me)return;
@@ -622,13 +613,12 @@ $("rules").addEventListener("input",showRules);showRules();
 
 /* host */
 function renderHost(){
-  $("hostlink").textContent=owner?"Host sign-out":"Host sign-in";
   if(!owner){$("host").classList.remove("on");return}
   $("host").classList.add("on");
   const SL={going:"In",maybe:"Not sure",no:"Can't make it",none:"No reply yet"};
-  $("hrsvp").innerHTML=ALL.map(n=>`<div class="hrow"><div><b><i class="dot ${status(n)}"></i>${n}</b><span class="note">${SL[status(n)]} · ${guests[n]?.uid?"Joined":"Hasn't tapped their name yet"}</span></div>${guests[n]?.uid?`<button class="ghost mini" data-reset="${n}">Unlink</button>`:""}</div>`).join("");
+  $("hrsvp").innerHTML=ALL.map(n=>`<div class="hrow"><div><b><i class="dot ${status(n)}"></i>${n}</b><span class="note">${SL[status(n)]} · ${guests[n]?.pubkey?"Joined":"Hasn't tapped their name yet"}</span></div>${guests[n]?.pubkey?`<button class="ghost mini" data-reset="${n}">Unlink</button>`:""}</div>`).join("");
   $("hpot").innerHTML=SLOTS.map(s=>{const c=pot[s.id];return`<div class="hrow"><div><b>${s.t}</b><span class="note">${c?.by?esc(c.by)+" · "+esc(c.dish)+" ("+(c.mode==="buy"?"buying":"making")+")":"Open"}</span></div>${c?.by?`<button class="ghost mini" data-clear="${s.id}">Clear</button>`:""}</div>`}).join("");
-  const g=going(),unjoined=g.filter(n=>!guests[n]?.uid);
+  const g=going(),unjoined=g.filter(n=>!guests[n]?.pubkey);
   let msg=meta?`Assigned for ${meta.people.length}: ${meta.people.join(", ")}. `:`Not assigned yet. ${g.length} people are in: ${g.join(", ")}. `;
   const added=meta?g.filter(n=>!meta.people.includes(n)):[],gone=meta?meta.people.filter(n=>!g.includes(n)):[];
   if(added.length||gone.length)msg+=`RSVPs changed since (${[...added.map(n=>"+"+n),...gone.map(n=>"−"+n)].join(", ")}). Reassign to update. `;
@@ -638,7 +628,7 @@ function renderHost(){
 }
 $("host").addEventListener("click",async e=>{
   const t=e.target;
-  if(t.dataset.reset){try{await A.db.updateRow({...T("guests"),rowId:t.dataset.reset,data:{uid:null,pubkey:null},permissions:[Appwrite.Permission.update(Appwrite.Role.users())]});await loadGuests();renderAll();toast(t.dataset.reset+" unlinked. They can tap their name again.")}catch(err){toast(errMsg(err))}}
+  if(t.dataset.reset){try{await A.db.updateRow({...T("guests"),rowId:t.dataset.reset,data:{pubkey:null}});await loadGuests();renderAll();toast(t.dataset.reset+" unlinked. They can tap their name again.")}catch(err){toast(errMsg(err))}}
   if(t.dataset.clear){try{await A.db.deleteRow({...T("potluck"),rowId:t.dataset.clear});delete pot[t.dataset.clear];renderPot(true);renderHost();toast("Cleared")}catch(err){toast(errMsg(err))}}
 });
 $("drawbtn").onclick=async()=>{
@@ -668,32 +658,6 @@ $("copybtn").onclick=async()=>{
   try{await navigator.clipboard.writeText(L.join("\n"));toast("Copied")}catch(e){toast("Copy was blocked by the browser")}
 };
 
-/* host sign-in */
-$("hostlink").onclick=async e=>{
-  e.preventDefault();
-  if(owner){try{await A.account.deleteSession({sessionId:"current"})}catch(e){}location.reload();return}
-  $("hov").classList.add("on");setTimeout(()=>$("hemail").focus(),30);
-};
-let htok=null;
-$("hx").onclick=()=>{if(htok)location.reload();else $("hov").classList.remove("on")};
-$("hform").addEventListener("submit",async e=>{
-  e.preventDefault();$("herr").textContent="";const btn=$("hbtn");btn.disabled=true;
-  try{
-    if(!htok){
-      const email=$("hemail").value.trim();
-      try{await A.account.deleteSession({sessionId:"current"})}catch(e){}
-      htok=await A.account.createEmailToken({userId:Appwrite.ID.unique(),email});
-      $("hemail").readOnly=true;$("hcode").hidden=false;$("hcode").required=true;
-      $("hnote").textContent=`We've emailed a 6-digit code to ${email}. It can take a minute; check spam too.`;
-      btn.textContent="Sign in";$("hcode").focus();
-    }else{
-      await A.account.createSession({userId:htok.userId,secret:$("hcode").value.trim()});
-      location.reload();
-    }
-  }catch(err){$("herr").textContent=htok?(err?.code===401?"That code didn't work. Check it and try again.":errMsg(err)):(err?.code===429?"Too many tries. Wait a minute and try again.":"Couldn't send the code. Check the email and try again.")}
-  finally{btn.disabled=false}
-});
-
 /* calendar file */
 $("ics").onclick=()=>{
   const ics=["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//xmas26//EN","BEGIN:VEVENT","UID:xmas26-domlur@party","DTSTAMP:20261213T000000Z","DTSTART:20261219T133000Z","DTEND:20261219T193000Z","SUMMARY:Christmas Secret Santa + Nandana's farewell","LOCATION:E Block 026\\, Natasha Golf View Apartments\\, Domlur\\, Bangalore","DESCRIPTION:Secret Santa\\, potluck\\, a send-off for Nandana and cake for Aditya. Dress code: red\\, green or white.\\nMaps: https://maps.app.goo.gl/S5QgVsoMVV5KDm8r8\\nGate pass: https://uap.mygate.com/grp-invite/6b1e9eafbc38c200429da8bd","BEGIN:VALARM","TRIGGER:-PT3H","ACTION:DISPLAY","DESCRIPTION:Christmas party tonight","END:VALARM","END:VEVENT","END:VCALENDAR",""].join("\r\n");
@@ -702,6 +666,7 @@ $("ics").onclick=()=>{
 /* plane: hold still if motion is reduced */
 if(matchMedia("(prefers-reduced-motion: reduce)").matches){const f=$("fly"),rt=$("route"),p=rt.getPointAtLength(rt.getTotalLength()*.55);f.remove();$("plane").setAttribute("transform",`translate(${p.x} ${p.y}) rotate(-120)`)}
 
+addEventListener("hashchange",()=>{owner=location.hash==="#host";renderHost();if(owner)$("host").scrollIntoView({behavior:"smooth"})});
 function renderAll(){renderNames();renderPot();renderSanta();renderHost()}
 renderAll();
 
@@ -715,10 +680,8 @@ const refresh=(what)=>{clearTimeout(tmr[what]);tmr[what]=setTimeout(async()=>{tr
 (async()=>{
   if(!window.Appwrite||ENDPOINT.startsWith("__")){$("potnote").textContent="Live board isn't connected yet.";return}
   const client=new Appwrite.Client().setEndpoint(ENDPOINT).setProject(PROJECT);
-  A={account:new Appwrite.Account(client),db:new Appwrite.TablesDB(client),rt:new Appwrite.Realtime(client)};
+  A={db:new Appwrite.TablesDB(client),rt:new Appwrite.Realtime(client)};
   try{
-    let u;try{u=await A.account.get()}catch(e){await A.account.createAnonymousSession();u=await A.account.get()}
-    uid=u.$id;owner=(u.labels||[]).includes("host");
     await Promise.all([loadGuests(),loadPot()]);await loadAssign();
     ready=true;renderAll();
   }catch(e){const b=$("ro");b.textContent="Couldn't connect to the live board. Check your connection and reload.";b.classList.add("on");$("potnote").textContent="";return}
