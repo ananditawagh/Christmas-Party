@@ -488,7 +488,10 @@ async function makeKeys(){
   return{pub:b64(await crypto.subtle.exportKey("spki",kp.publicKey)),priv:JSON.stringify(await crypto.subtle.exportKey("jwk",kp.privateKey))};
 }
 async function seal(pub,text){if(DEMO)return text;const k=await crypto.subtle.importKey("spki",unb64(pub),ALG,false,["encrypt"]);return b64(await crypto.subtle.encrypt(ALG,k,new TextEncoder().encode(text)))}
-async function open_(box){if(DEMO)return box;const j=lsGet("xmas26-key-"+me);if(!j)return null;const k=await crypto.subtle.importKey("jwk",JSON.parse(j),ALG,false,["decrypt"]);return new TextDecoder().decode(await crypto.subtle.decrypt(ALG,k,unb64(box)))}
+const PEND="p:";
+const scramble=t=>PEND+btoa(unescape(encodeURIComponent([..."x26|"+t].reverse().join(""))));
+const unscramble=b=>[...decodeURIComponent(escape(atob(b.slice(PEND.length))))].reverse().join("").slice(4);
+async function open_(box){if(DEMO)return box;if(box?.startsWith(PEND))return unscramble(box);const j=lsGet("xmas26-key-"+me);if(!j)return null;const k=await crypto.subtle.importKey("jwk",JSON.parse(j),ALG,false,["decrypt"]);return new TextDecoder().decode(await crypto.subtle.decrypt(ALG,k,unb64(box)))}
 
 /* Secret Santa assignment */
 function shuffle(a){a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
@@ -520,6 +523,10 @@ async function loadAssign(){
   try{const m=await A.db.getRow({...T("assign"),rowId:"meta"});meta=JSON.parse(m.box)}catch(e){meta=null}
   mineBox=null;
   if(me&&meta?.people?.includes(me)){try{mineBox=(await A.db.getRow({...T("assign"),rowId:me})).box}catch(e){}}
+  /* a chit made before this person tapped their name: lock it to this phone now */
+  if(!DEMO&&me&&mineBox?.startsWith(PEND)&&guests[me]?.pubkey&&lsGet("xmas26-key-"+me)){
+    try{const sealed=await seal(guests[me].pubkey,unscramble(mineBox));await A.db.updateRow({...T("assign"),rowId:me,data:{box:sealed}});mineBox=sealed}catch(e){}
+  }
 }
 
 /* names */
@@ -717,7 +724,7 @@ function renderHost(){
   let msg=meta?`Draw open for ${meta.people.length}: ${meta.people.join(", ")}. `:`Draw not open yet. ${g.length} people are in: ${g.join(", ")}. `;
   const added=meta?g.filter(n=>!meta.people.includes(n)):[],gone=meta?meta.people.filter(n=>!g.includes(n)):[];
   if(added.length||gone.length)msg+=`RSVPs changed since (${[...added.map(n=>"+"+n),...gone.map(n=>"−"+n)].join(", ")}). Reopen the draw to include them. `;
-  if(unjoined.length)msg+=`Waiting for ${unjoined.join(", ")} to open the page and tap their name before you can open the draw.`;
+  if(unjoined.length)msg+=`Not set up on their phone yet: ${unjoined.join(", ")}. Their chits get locked to their phone when they tap their name.`;
   $("hdraw").textContent=msg;
   if(!armed)$("drawbtn").textContent=meta?"Reopen the draw":"Open the draw";
 }
@@ -729,8 +736,6 @@ $("host").addEventListener("click",async e=>{
 $("drawbtn").onclick=async()=>{
   const people=going();
   if(people.length<3){toast("Need at least 3 people marked in");return}
-  const unjoined=people.filter(n=>!guests[n]?.pubkey);
-  if(unjoined.length){toast(`Still waiting for ${unjoined.join(", ")} to tap their name`);return}
   if(!armed){armed=true;$("drawbtn").textContent=meta?"Tap again: everyone draws again":"Tap again to open the draw for "+people.length;setTimeout(()=>{armed=false;renderHost()},5000);return}
   armed=false;
   const btn=$("drawbtn");btn.disabled=true;btn.textContent="Opening…";
@@ -738,7 +743,7 @@ $("drawbtn").onclick=async()=>{
     const rules=parseRules($("rules").value);if(rules.bad.length)throw{msg:"Fix the highlighted rule lines first."};
     let res=makeDraw(people,rules.fixed||[],rules.block||[]);
     if(!res)throw{msg:"The rules can't all be met with this guest list. Check RSVPs."};
-    for(const g of people)await A.db.upsertRow({...T("assign"),rowId:g,data:{box:await seal(guests[g].pubkey,res[g])}});
+    for(const g of people)await A.db.upsertRow({...T("assign"),rowId:g,data:{box:guests[g]?.pubkey?await seal(guests[g].pubkey,res[g]):scramble(res[g])}});
     res=null;
     for(const n of meta?.people||[])if(!people.includes(n))await A.db.deleteRow({...T("assign"),rowId:n}).catch(()=>{});
     for(const g of people)if(guests[g]?.drew)await A.db.updateRow({...T("guests"),rowId:g,data:{drew:false}}).catch(()=>{});
