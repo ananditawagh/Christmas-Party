@@ -260,9 +260,9 @@ input,textarea{font:16px Figtree,system-ui,sans-serif;width:100%;padding:12px;bo
 <section id="santa">
   <div class="wrap">
     <h2>Secret Santa</h2>
-    <p class="lede">Once RSVPs are in, the host drops one chit per person into the fishbowl. Then you draw your own chit right here. Couples and housemates never get each other, and nobody, the host included, sees anyone's chit but their own.</p>
+    <p class="lede">Everyone who says they're in gets a chit with their name in the fishbowl. When the draw opens, pull your chit right here. Couples and housemates never get each other, and nobody, the host included, sees anyone's chit but their own.</p>
     <div class="santa">
-      <div class="card reveal" id="revealbox"><p>Secret Santas haven't been assigned yet.</p></div>
+      <div class="card reveal" id="revealbox"><p>Getting the fishbowl ready…</p></div>
       <div class="card">
         <h3 style="font-size:22px;margin-bottom:10px">How it works</h3>
         <ul class="rules">
@@ -304,13 +304,13 @@ th{font-size:13px;color:var(--mute);font-weight:600}
       </div>
     </div>
     <div class="card" style="margin-top:16px">
-      <h3 style="font-size:22px;margin-bottom:8px">Assign Secret Santas</h3>
+      <h3 style="font-size:22px;margin-bottom:8px">Open the draw</h3>
       <p id="hdraw" style="margin:0"></p>
       <label for="rules" style="display:block;margin-top:14px"><b>Your private rules</b> <span class="note">(saved only on this device, never online)</span></label>
       <textarea id="rules" rows="6" spellcheck="false" style="margin-top:8px;font-family:ui-monospace,Menlo,monospace;font-size:15px" placeholder="One rule per line:&#10;Name > Name   (first must gift second)&#10;Name x Name   (never paired, either way)"></textarea>
       <p class="note" id="rulesmsg" style="margin:6px 0 0"></p>
       <div class="hbtns">
-        <button class="btn" id="drawbtn">Assign Secret Santas</button>
+        <button class="btn" id="drawbtn">Open the draw</button>
         <button class="ghost" id="copybtn">Copy summary for WhatsApp</button>
       </div>
     </div>
@@ -613,18 +613,18 @@ const drawnHere=()=>me&&lsGet("xmas26-drawn-"+me)===String(meta?.at);
 let drawing=false;
 async function renderSanta(){
   const box=$("revealbox");if(drawing)return;
-  if(!meta){box.innerHTML=`<div class="bowlwrap">${bowlSVG(0)}</div><p style="font-size:18px;margin:0">The bowl is empty for now.</p><p class="note" style="color:#cfe3d7">The host drops everyone's chits in once RSVPs are in. Check back here.</p>`;$("drawinfo").textContent="";return}
+  if(!meta){const g=going();box.innerHTML=`<div class="bowlwrap">${bowlSVG(g.length)}</div><p style="font-size:18px;margin:0">${g.length?`${g.length} chit${g.length>1?"s":""} in the bowl`:"The bowl is waiting for chits"}</p><p class="note" style="color:#cfe3d7;margin:6px 0 0">${g.length?`In the bowl: ${g.map(esc).join(", ")}. `:""}Say you're in above and your chit goes in. The draw opens soon, so check back here.</p>`;$("drawinfo").textContent="";return}
   const when=new Date(meta.at).toLocaleDateString(undefined,{day:"numeric",month:"short"});
   const left=meta.people.filter(n=>!guests[n]?.drew).length;
-  $("drawinfo").textContent=`Chits for ${meta.people.length} people went in on ${when}: ${meta.people.join(", ")}.`;
+  $("drawinfo").textContent=`The draw opened on ${when} with ${meta.people.length} chits: ${meta.people.join(", ")}.`;
   const bowl=`<div class="bowlwrap">${bowlSVG(left)}<div class="flychit" id="fly"></div></div><p class="note" style="color:#cfe3d7;margin:0 0 10px">${left} of ${meta.people.length} chits still in the bowl</p>`;
   if(!me){box.innerHTML=bowl+`<p style="margin:0">Tap your name under Who's coming to draw your chit.</p>`;return}
-  if(!meta.people.includes(me)){box.innerHTML=bowl+`<p style="font-size:18px;margin:0">There's no chit for you in this round.</p><p style="color:#cfe3d7">You said yes after the chits went in. Ask the host to refill the bowl.</p>`;return}
+  if(!meta.people.includes(me)){box.innerHTML=bowl+`<p style="font-size:18px;margin:0">Your chit isn't in this draw.</p><p style="color:#cfe3d7">You said yes after the draw opened. Message Anandita so your chit can be added.</p>`;return}
   if(!mineBox){box.innerHTML=bowl+`<p style="margin:0">Getting the bowl ready…</p>`;return}
   if(!drawnHere()&&!revealed){box.innerHTML=bowl+`<button class="btn" id="drawchit">Draw a chit</button><p class="note" style="color:#cfe3d7;margin-top:10px">Make sure nobody's looking at your screen.</p>`;return}
   if(!revealed){box.innerHTML=bowl+`<p style="margin:0 0 10px">${esc(me)}, you've drawn your chit.</p><button class="btn" id="rv">Open my chit</button>`;return}
   let r=null;try{r=await open_(mineBox)}catch(e){}
-  if(!r){box.innerHTML=`<p style="font-size:18px;margin:0">Can't open your chit on this device.</p><p style="color:#cfe3d7">It only opens on the phone and browser where you first tapped your name. Switched phones? Ask the host to unlink you and refill the bowl.</p>`;return}
+  if(!r){box.innerHTML=`<p style="font-size:18px;margin:0">Can't open your chit on this device.</p><p style="color:#cfe3d7">It only opens on the phone and browser where you first tapped your name. Switched phones? Message Anandita so she can set it up again.</p>`;return}
   const h=(guests[r]?.hint||"").trim();
   box.innerHTML=`<div class="chit open"><small>You're the Secret Santa for</small><div class="who">${esc(r)}</div>${h?`<div class="wl"><b>Their wish list</b>\n${esc(h)}</div>`:`<p class="wl" style="color:#566159">${esc(r)} hasn't written a wish list yet. It'll appear here if they add one.</p>`}<span class="bud">Budget: ${BUDGET}</span></div><button class="ghost mini" id="hide" style="margin-top:16px;color:#fff">Fold it away</button>`;
 }
@@ -669,12 +669,12 @@ function renderHost(){
   $("hrsvp").innerHTML=ALL.map(n=>`<div class="hrow"><div><b><i class="dot ${status(n)}"></i>${n}</b><span class="note">${SL[status(n)]} · ${guests[n]?.pubkey?"Joined":"Hasn't tapped their name yet"}</span></div>${guests[n]?.pubkey?`<button class="ghost mini" data-reset="${n}">Unlink</button>`:""}</div>`).join("");
   $("hpot").innerHTML=SLOTS.map(s=>{const c=pot[s.id];return`<div class="hrow"><div><b>${s.t}</b><span class="note">${c?.by?esc(c.by)+" · "+esc(c.dish)+" ("+(c.mode==="buy"?"buying":"making")+")":"Open"}</span></div>${c?.by?`<button class="ghost mini" data-clear="${s.id}">Clear</button>`:""}</div>`}).join("");
   const g=going(),unjoined=g.filter(n=>!guests[n]?.pubkey);
-  let msg=meta?`Assigned for ${meta.people.length}: ${meta.people.join(", ")}. `:`Not assigned yet. ${g.length} people are in: ${g.join(", ")}. `;
+  let msg=meta?`Draw open for ${meta.people.length}: ${meta.people.join(", ")}. `:`Draw not open yet. ${g.length} people are in: ${g.join(", ")}. `;
   const added=meta?g.filter(n=>!meta.people.includes(n)):[],gone=meta?meta.people.filter(n=>!g.includes(n)):[];
-  if(added.length||gone.length)msg+=`RSVPs changed since (${[...added.map(n=>"+"+n),...gone.map(n=>"−"+n)].join(", ")}). Reassign to update. `;
-  if(unjoined.length)msg+=`Waiting for ${unjoined.join(", ")} to open the page and tap their name before you can assign.`;
+  if(added.length||gone.length)msg+=`RSVPs changed since (${[...added.map(n=>"+"+n),...gone.map(n=>"−"+n)].join(", ")}). Reopen the draw to include them. `;
+  if(unjoined.length)msg+=`Waiting for ${unjoined.join(", ")} to open the page and tap their name before you can open the draw.`;
   $("hdraw").textContent=msg;
-  if(!armed)$("drawbtn").textContent=meta?"Reassign Secret Santas":"Assign Secret Santas";
+  if(!armed)$("drawbtn").textContent=meta?"Reopen the draw":"Open the draw";
 }
 $("host").addEventListener("click",async e=>{
   const t=e.target;
@@ -686,26 +686,26 @@ $("drawbtn").onclick=async()=>{
   if(people.length<3){toast("Need at least 3 people marked in");return}
   const unjoined=people.filter(n=>!guests[n]?.pubkey);
   if(unjoined.length){toast(`Still waiting for ${unjoined.join(", ")} to tap their name`);return}
-  if(!armed){armed=true;$("drawbtn").textContent=meta?"Tap again: this gives everyone a new person":"Tap again to assign for "+people.length;setTimeout(()=>{armed=false;renderHost()},5000);return}
+  if(!armed){armed=true;$("drawbtn").textContent=meta?"Tap again: everyone draws again":"Tap again to open the draw for "+people.length;setTimeout(()=>{armed=false;renderHost()},5000);return}
   armed=false;
-  const btn=$("drawbtn");btn.disabled=true;btn.textContent="Assigning…";
+  const btn=$("drawbtn");btn.disabled=true;btn.textContent="Opening…";
   try{
     const rules=parseRules($("rules").value);if(rules.bad.length)throw{msg:"Fix the highlighted rule lines first."};
     let res=makeDraw(people,rules.fixed||[],rules.block||[]);
-    if(!res)throw{msg:"No valid assignment with these rules. Check RSVPs."};
+    if(!res)throw{msg:"The rules can't all be met with this guest list. Check RSVPs."};
     for(const g of people)await A.db.upsertRow({...T("assign"),rowId:g,data:{box:await seal(guests[g].pubkey,res[g])}});
     res=null;
     for(const n of meta?.people||[])if(!people.includes(n))await A.db.deleteRow({...T("assign"),rowId:n}).catch(()=>{});
     for(const g of people)if(guests[g]?.drew)await A.db.updateRow({...T("guests"),rowId:g,data:{drew:false}}).catch(()=>{});
     await A.db.upsertRow({...T("assign"),rowId:"meta",data:{box:JSON.stringify({people,at:Date.now()})}});
-    await loadAssign();renderSanta();toast(`All ${people.length} chits are in the bowl. Everyone can draw now.`);
+    await loadAssign();renderSanta();toast(`The draw is open for ${people.length} people.`);
   }catch(err){toast(err?.msg||errMsg(err))}
   btn.disabled=false;renderHost();
 };
 $("copybtn").onclick=async()=>{
   const L=["Christmas + Nandana's farewell, Sat 19 Dec, 7 pm","","Who's in: "+going().join(", "),"","Potluck:"];
   visibleSlots().forEach(s=>{const c=pot[s.id];L.push(`• ${s.t}: ${c?.by?c.by+" — "+c.dish:"OPEN"}`)});
-  L.push("","Dress code: red, green or white","Secret Santa: "+(meta?"assigned, reveal yours on the invite page":"coming soon"),"",location.href.split("#")[0]);
+  L.push("","Dress code: red, green or white","Secret Santa: "+(meta?"the draw is open, pull your chit on the invite page":"coming soon"),"",location.href.split("#")[0]);
   try{await navigator.clipboard.writeText(L.join("\n"));toast("Copied")}catch(e){toast("Copy was blocked by the browser")}
 };
 
