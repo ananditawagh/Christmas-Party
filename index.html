@@ -67,7 +67,7 @@ input,textarea{font:16px Figtree,system-ui,sans-serif;width:100%;padding:12px;bo
         <div><b>When</b><span>Sat 19 Dec, 7 pm onwards</span></div>
         <div><b>Where</b><span>E Block 026, Natasha Golf View Apartments, Domlur</span></div>
         <div><b>Dress code</b><span class="dress"><i class="sw" style="background:#d42a3c"></i><i class="sw" style="background:#2f8f5b"></i><i class="sw" style="background:#fff"></i> Red, green or white</span></div>
-        <div><b>Gift</b><span>No budget. Bring what feels right for your person.</span></div>
+        <div><b>Secret Santa budget</b><span>₹1,000 – ₹1,500</span></div>
       </div>
       <div class="cta">
         <a class="a1" href="https://maps.app.goo.gl/S5QgVsoMVV5KDm8r8?g_st=ac" target="_blank" rel="noopener">Open in Maps</a>
@@ -161,7 +161,7 @@ input,textarea{font:16px Figtree,system-ui,sans-serif;width:100%;padding:12px;bo
 #gate .names{display:flex;flex-wrap:wrap;gap:10px;margin:8px 0 14px}
 .chip{display:inline-flex;align-items:center;gap:8px;background:var(--card);color:var(--ink);border:1.5px solid var(--line);border-radius:999px;padding:8px 16px 8px 10px;min-height:44px;font-weight:600}
 .chip i{width:12px;height:12px;border-radius:50%;background:#b8b8b0}
-.chip.going i{background:var(--ok)}.chip.no i{background:var(--red)}
+.chip.going i{background:var(--ok)}.chip.maybe i{background:#e0a91b}.chip.no i{background:var(--red)}
 .chip.me{border-color:var(--red);box-shadow:0 0 0 2px var(--red) inset}
 .mebar{display:none;gap:16px;flex-wrap:wrap;align-items:flex-start}
 .mebar.on{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
@@ -253,7 +253,7 @@ input,textarea{font:16px Figtree,system-ui,sans-serif;width:100%;padding:12px;bo
         <ul class="rules">
           <li>Tap your name under Who's coming (once is enough, on the phone you'll keep using).</li>
           <li>Hit reveal to see who you're gifting, and any hint they left.</li>
-          <li>No budget. Get whatever feels right for that person.</li>
+          <li>Budget: ₹1,000 – ₹1,500. Pick something that feels right for your person within that range.</li>
           <li>Ordering online and worried it won't arrive in time? That's okay. Let your person know, bring a small token to hand them on the day, and give them the proper gift when it arrives.</li>
           <li>Keep it secret until the gift swap on the 19th.</li>
         </ul>
@@ -343,7 +343,7 @@ footer{padding:28px 0 40px;text-align:center;color:var(--mute);font-size:14px}
 .hrow .note{display:block;margin-top:2px;font-size:14px}
 .hrow button{flex:none}
 .dot{width:10px;height:10px;border-radius:50%;background:#b8b8b0;display:inline-block}
-.dot.going{background:var(--ok)}.dot.no{background:var(--red)}
+.dot.going{background:var(--ok)}.dot.maybe{background:#e0a91b}.dot.no{background:var(--red)}
 .slot [data-claim]{width:100%;min-height:46px;font-size:16px}
 @media(max-width:600px){
   section{padding:40px 0}
@@ -417,7 +417,7 @@ const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&
 let A=null,uid=null,owner=false,guests={},pot={},meta=null,mineBox=null,me=null,openSlot=null,revealed=false,armed=false,ready=false;
 
 const toast=m=>{const t=$("toast");t.textContent=m;t.classList.add("on");clearTimeout(toast.k);toast.k=setTimeout(()=>t.classList.remove("on"),3400)};
-const status=n=>guests[n]?.status||(CORE.includes(n)?"going":"maybe");
+const status=n=>guests[n]?.status||"none";
 const going=()=>ALL.filter(n=>status(n)==="going");
 const verified=()=>!!me;
 const whoAmI=()=>uid?ALL.find(n=>guests[n]?.uid===uid)||null:null;
@@ -475,7 +475,8 @@ async function loadAssign(){
 function renderNames(){
   $("names").innerHTML=ALL.map(n=>`<button class="chip ${status(n)}${n===me?" me":""}" data-n="${n}"><i></i>${n}</button>`).join("");
   const g=going().length,m=ALL.filter(n=>status(n)==="maybe").length,no=ALL.filter(n=>status(n)==="no").length;
-  $("tally").textContent=`${g} in · ${m} not sure yet · ${no} can't make it`;
+  const nr=ALL.filter(n=>status(n)==="none").length;
+  $("tally").textContent=`${g} in · ${m} not sure yet · ${no} can't make it · ${nr} haven't replied`;
   $("mebar").classList.toggle("on",!!me);
   if(me){
     $("mename").textContent=me;
@@ -504,7 +505,7 @@ $("pinform").addEventListener("submit",async e=>{
     if(!lsSet("xmas26-key-"+uid,k.priv)){$("pinerr").textContent="This browser is blocking storage (private mode?). Open the link in a normal tab.";return}
     const P=Appwrite.Permission,R=Appwrite.Role,mine=[P.read(R.user(uid)),P.update(R.user(uid)),P.delete(R.user(uid))];
     if(guests[n])await A.db.updateRow({...T("guests"),rowId:n,data:{uid,pubkey:k.pub},permissions:mine});
-    else await A.db.createRow({...T("guests"),rowId:n,data:{uid,status:status(n),pubkey:k.pub}});
+    else await A.db.createRow({...T("guests"),rowId:n,data:{uid,pubkey:k.pub}});
     await loadGuests();renderAll();await loadAssign();renderSanta();
     $("ov").classList.remove("on");toast(`Hi ${n}! You're linked.`);
   }catch(err){$("pinerr").textContent=err?.code===409?`${n} was just linked on another phone.`:errMsg(err)}
@@ -624,7 +625,7 @@ function renderHost(){
   $("hostlink").textContent=owner?"Host sign-out":"Host sign-in";
   if(!owner){$("host").classList.remove("on");return}
   $("host").classList.add("on");
-  const SL={going:"In",maybe:"Not sure",no:"Can't make it"};
+  const SL={going:"In",maybe:"Not sure",no:"Can't make it",none:"No reply yet"};
   $("hrsvp").innerHTML=ALL.map(n=>`<div class="hrow"><div><b><i class="dot ${status(n)}"></i>${n}</b><span class="note">${SL[status(n)]} · ${guests[n]?.uid?"Joined":"Hasn't tapped their name yet"}</span></div>${guests[n]?.uid?`<button class="ghost mini" data-reset="${n}">Unlink</button>`:""}</div>`).join("");
   $("hpot").innerHTML=SLOTS.map(s=>{const c=pot[s.id];return`<div class="hrow"><div><b>${s.t}</b><span class="note">${c?.by?esc(c.by)+" · "+esc(c.dish)+" ("+(c.mode==="buy"?"buying":"making")+")":"Open"}</span></div>${c?.by?`<button class="ghost mini" data-clear="${s.id}">Clear</button>`:""}</div>`}).join("");
   const g=going(),unjoined=g.filter(n=>!guests[n]?.uid);
