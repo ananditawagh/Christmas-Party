@@ -57,6 +57,9 @@ input,textarea{font:16px Figtree,system-ui,sans-serif;width:100%;padding:12px;bo
 .count{display:inline-block;background:rgba(255,255,255,.12);border-radius:999px;padding:4px 12px;font-size:14px;font-weight:600;margin-top:16px}
 @media(max-width:760px){.hero .wrap{grid-template-columns:1fr;padding-top:8px}.art{order:-1;max-width:330px;margin:0 auto -10px}}
 </style>
+<div id="demobar" hidden style="background:#f7e3a8;color:#14231b;padding:10px 16px;font-size:15px;line-height:1.4;text-align:center">
+  <b>Demo.</b> Sample guests, nothing is saved. Try it: tap a name, pick <b>I'm in</b>, claim a dish, then <b>Draw a chit</b>. <a href="?demo#host" style="color:#0f3a29;font-weight:700">See the host view</a>
+</div>
 <header class="hero">
   <div class="wrap">
     <div>
@@ -401,11 +404,12 @@ footer{padding:28px 0 40px;text-align:center;color:var(--mute);font-size:14px}
 <script>
 {
 const ENDPOINT="https://fra.cloud.appwrite.io/v1",PROJECT="688230070011fbf10e1a",DB="party";
-const CORE=["Anandita","Aditya","Mayank","Nandana","Roanna"];
-const MAYBE=["Niketh","Saurav","Nandika","Kritika"];
-const ALL=[...CORE,...MAYBE];
+/* ?demo shows the whole experience with sample guests; nothing is read from or saved to the real database */
+const DEMO=new URLSearchParams(location.search).has("demo");
+const ALL=DEMO?["Asha","Kabir","Meera","Rohan","Tara","Vikram","Zoya","Dev","Isha"]:["Anandita","Aditya","Mayank","Nandana","Roanna","Niketh","Saurav","Nandika","Kritika"];
 const SLOTS=[
  {id:"snacks",t:"Snacks & starters",eg:"Chips and dips, kebabs, chaat, cheese platter"},
+ {id:"starters",t:"Starters",eg:"Kebabs, tikkas, spring rolls, chaat",split:true},
  {id:"drinks",t:"Drinks",eg:"Mulled wine, punch, mocktails, sodas and mixers"},
  {id:"main",t:"Main course",eg:"Biryani, pasta bake, roast, curry"},
  {id:"sides",t:"Sides & breads",eg:"Garlic bread, rice, salad, rolls"},
@@ -424,8 +428,9 @@ const status=n=>guests[n]?.status||"none";
 const going=()=>ALL.filter(n=>status(n)==="going");
 const verified=()=>!!me;
 const whoAmI=()=>{const n=lsGet("xmas26-me");return ALL.includes(n)?n:null};
-const lsGet=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
-const lsSet=(k,v)=>{try{localStorage.setItem(k,v);return true}catch(e){return false}};
+const MEM=new Map();
+const lsGet=k=>{if(DEMO)return MEM.get(k)??null;try{return localStorage.getItem(k)}catch(e){return null}};
+const lsSet=(k,v)=>{if(DEMO){MEM.set(k,v);return true}try{localStorage.setItem(k,v);return true}catch(e){return false}};
 /* the host link carries the rules after "#host~": they live in that link and on the host's device, never in the code or database */
 function hostFromHash(){
   const h=location.hash;owner=h.startsWith("#host");
@@ -446,8 +451,8 @@ async function makeKeys(){
   const kp=await crypto.subtle.generateKey({...ALG,modulusLength:2048,publicExponent:new Uint8Array([1,0,1])},true,["encrypt","decrypt"]);
   return{pub:b64(await crypto.subtle.exportKey("spki",kp.publicKey)),priv:JSON.stringify(await crypto.subtle.exportKey("jwk",kp.privateKey))};
 }
-async function seal(pub,text){const k=await crypto.subtle.importKey("spki",unb64(pub),ALG,false,["encrypt"]);return b64(await crypto.subtle.encrypt(ALG,k,new TextEncoder().encode(text)))}
-async function open_(box){const j=lsGet("xmas26-key-"+me);if(!j)return null;const k=await crypto.subtle.importKey("jwk",JSON.parse(j),ALG,false,["decrypt"]);return new TextDecoder().decode(await crypto.subtle.decrypt(ALG,k,unb64(box)))}
+async function seal(pub,text){if(DEMO)return text;const k=await crypto.subtle.importKey("spki",unb64(pub),ALG,false,["encrypt"]);return b64(await crypto.subtle.encrypt(ALG,k,new TextEncoder().encode(text)))}
+async function open_(box){if(DEMO)return box;const j=lsGet("xmas26-key-"+me);if(!j)return null;const k=await crypto.subtle.importKey("jwk",JSON.parse(j),ALG,false,["decrypt"]);return new TextDecoder().decode(await crypto.subtle.decrypt(ALG,k,unb64(box)))}
 
 /* Secret Santa assignment */
 function shuffle(a){a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
@@ -529,7 +534,7 @@ $("rsvp").addEventListener("click",async e=>{
   const b=e.target.closest("[data-s]");if(!b||!me)return;
   const s=b.dataset.s;
   try{await A.db.updateRow({...T("guests"),rowId:me,data:{status:s}});guests[me]={...guests[me],status:s};renderAll();toast(s==="going"?"See you on the 19th!":s==="no"?"We'll miss you":"Let us know when you can")}catch(err){toast(errMsg(err))}
-  if(s!=="going"){const m=SLOTS.find(x=>pot[x.id]?.by===me);if(m)toast("Heads up: you still hold "+m.t+" on the potluck board")}
+  if(s!=="going"){const m=slots().find(x=>pot[x.id]?.by===me);if(m)toast("Heads up: you still hold "+m.t+" on the potluck board")}
 });
 $("hint").addEventListener("input",()=>$("hint").dataset.dirty="1");
 $("savehint").onclick=async()=>{
@@ -538,7 +543,11 @@ $("savehint").onclick=async()=>{
 };
 
 /* potluck */
-function visibleSlots(){const n=Math.max(5,going().length);return SLOTS.filter((s,i)=>i<n||pot[s.id]?.by)}
+function slots(){
+  const split=going().length>=7||!!pot.starters?.by;
+  return SLOTS.filter(s=>!s.split||split).map(s=>s.id==="snacks"&&split?{...s,t:"Snacks",eg:"Chips and dips, nachos, popcorn, cheese platter"}:s);
+}
+function visibleSlots(){const n=Math.max(5,going().length),L=slots();return L.filter((s,i)=>i<n||pot[s.id]?.by)}
 function slotHTML(s){
   const c=pot[s.id],by=c?.by,mine=by&&by===me;
   let body;
@@ -564,14 +573,14 @@ function renderPot(force){
   if(force||box.dataset.ids!==ids){box.dataset.ids=ids;box.innerHTML=vis.map(slotHTML).join("")}
   else vis.forEach(s=>{const el=$("slot-"+s.id);if(openSlot===s.id&&el.contains(document.activeElement)&&(!pot[s.id]?.by||pot[s.id].by===me))return;el.outerHTML=slotHTML(s)});
   const claimed=vis.filter(s=>pot[s.id]?.by).length;
-  $("potnote").textContent=ready?`${claimed} of ${vis.length} claimed.`+(vis.length<SLOTS.length?" Another slot opens for every extra person who says they're in.":""):"Loading live board…";
+  $("potnote").textContent=ready?`${claimed} of ${vis.length} claimed.`+(vis.length<slots().length?" Another slot opens for every extra person who says they're in.":""):"Loading live board…";
 }
 $("slots").addEventListener("click",async e=>{
   const t=e.target;
   if(t.dataset.claim||t.dataset.edit){
     const id=t.dataset.claim||t.dataset.edit;
     if(!me){toast("Tap your name under Who's coming first");$("gate").scrollIntoView({behavior:"smooth"});return}
-    const other=SLOTS.find(x=>x.id!==id&&pot[x.id]?.by===me);
+    const other=slots().find(x=>x.id!==id&&pot[x.id]?.by===me);
     if(other&&t.dataset.claim){toast(`You already have ${other.t}. Let it go first to switch.`);return}
     openSlot=id;renderPot(true);document.querySelector(`[data-f="${id}"] input[name=dish]`)?.focus();return;
   }
@@ -590,7 +599,7 @@ $("slots").addEventListener("submit",async e=>{
     if(pot[id]?.by===me)await A.db.updateRow({...T("potluck"),rowId:id,data});
     else await A.db.createRow({...T("potluck"),rowId:id,data});
     pot[id]={...pot[id],...data};openSlot=null;renderPot(true);renderHost();
-    toast(`${SLOTS.find(x=>x.id===id).t} is yours`);
+    toast(`${slots().find(x=>x.id===id).t} is yours`);
   }catch(err){
     if(err?.code===409){openSlot=null;await loadPot();renderPot(true);toast(`Just taken by ${pot[id]?.by||"someone"}. Pick another one!`)}
     else{toast(errMsg(err));btn.disabled=false;btn.textContent="Claim it"}
@@ -667,7 +676,7 @@ function renderHost(){
   $("host").classList.add("on");
   const SL={going:"In",maybe:"Not sure",no:"Can't make it",none:"No reply yet"};
   $("hrsvp").innerHTML=ALL.map(n=>`<div class="hrow"><div><b><i class="dot ${status(n)}"></i>${n}</b><span class="note">${SL[status(n)]} · ${guests[n]?.pubkey?"Joined":"Hasn't tapped their name yet"}</span></div>${guests[n]?.pubkey?`<button class="ghost mini" data-reset="${n}">Unlink</button>`:""}</div>`).join("");
-  $("hpot").innerHTML=SLOTS.map(s=>{const c=pot[s.id];return`<div class="hrow"><div><b>${s.t}</b><span class="note">${c?.by?esc(c.by)+" · "+esc(c.dish)+" ("+(c.mode==="buy"?"buying":"making")+")":"Open"}</span></div>${c?.by?`<button class="ghost mini" data-clear="${s.id}">Clear</button>`:""}</div>`}).join("");
+  $("hpot").innerHTML=slots().map(s=>{const c=pot[s.id];return`<div class="hrow"><div><b>${s.t}</b><span class="note">${c?.by?esc(c.by)+" · "+esc(c.dish)+" ("+(c.mode==="buy"?"buying":"making")+")":"Open"}</span></div>${c?.by?`<button class="ghost mini" data-clear="${s.id}">Clear</button>`:""}</div>`}).join("");
   const g=going(),unjoined=g.filter(n=>!guests[n]?.pubkey);
   let msg=meta?`Draw open for ${meta.people.length}: ${meta.people.join(", ")}. `:`Draw not open yet. ${g.length} people are in: ${g.join(", ")}. `;
   const added=meta?g.filter(n=>!meta.people.includes(n)):[],gone=meta?meta.people.filter(n=>!g.includes(n)):[];
@@ -709,8 +718,15 @@ $("copybtn").onclick=async()=>{
   try{await navigator.clipboard.writeText(L.join("\n"));toast("Copied")}catch(e){toast("Copy was blocked by the browser")}
 };
 
+/* demo: hide the real address and gate pass */
+if(DEMO){
+  $("demobar").hidden=false;document.title="Demo · "+document.title;
+  const w=[...document.querySelectorAll(".facts div")].find(d=>d.querySelector("b")?.textContent==="Where");if(w)w.querySelector("span").textContent="Domlur, Bangalore (full address hidden in the demo)";
+  document.querySelectorAll(".cta a,.cal a").forEach(a=>{a.removeAttribute("href");a.removeAttribute("target");a.style.opacity=".6";a.addEventListener("click",()=>toast("Links to the real address are switched off in the demo"))});
+}
+
 /* calendar file */
-$("ics").onclick=()=>{
+$("ics").onclick=()=>{if(DEMO){toast("Links to the real address are switched off in the demo");return}
   const ics=["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//xmas26//EN","BEGIN:VEVENT","UID:xmas26-domlur@party","DTSTAMP:20261213T000000Z","DTSTART:20261219T133000Z","DTEND:20261219T193000Z","SUMMARY:Christmas Secret Santa + Nandana's farewell","LOCATION:E Block 026\\, Natasha Golf View Apartments\\, Domlur\\, Bangalore","DESCRIPTION:Secret Santa\\, potluck\\, a send-off for Nandana and cake for Aditya. Dress code: red\\, green or white.\\nMaps: https://maps.app.goo.gl/S5QgVsoMVV5KDm8r8\\nGate pass: https://uap.mygate.com/grp-invite/6b1e9eafbc38c200429da8bd","BEGIN:VALARM","TRIGGER:-PT3H","ACTION:DISPLAY","DESCRIPTION:Christmas party tonight","END:VALARM","END:VEVENT","END:VCALENDAR",""].join("\r\n");
   const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([ics],{type:"text/calendar"}));a.download="christmas-party.ics";document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);
 };
@@ -728,7 +744,41 @@ const refresh=(what)=>{clearTimeout(tmr[what]);tmr[what]=setTimeout(async()=>{tr
   if(what==="potluck"){await loadPot();renderPot();renderHost()}
   if(what==="assign"){await loadAssign();renderSanta();renderHost()}
 }catch(e){}},250)};
+function demoBackend(){
+  const [a,b,c,d,e,f,g,h,i]=ALL;
+  const D={guests:{
+    [a]:{status:"going",pubkey:"demo",hint:"Plants, a good notebook, anything with lemons on it"},
+    [b]:{status:"going",pubkey:"demo",hint:"Board games, hot sauce, vinyl (jazz or old Bollywood)"},
+    [c]:{status:"going",pubkey:"demo",hint:"Candles, handmade pottery, fiction paperbacks"},
+    [d]:{status:"going",pubkey:"demo",hint:"Coffee beans, socks with silly prints, Lego"},
+    [e]:{status:"going",pubkey:"demo",hint:"Skincare, tea, a cozy throw"},
+    [f]:{status:"going",pubkey:"demo",hint:"Running gear, protein snacks, a sci-fi novel"},
+    [g]:{status:"maybe",pubkey:"demo",hint:"Stationery, matcha, tiny desk plants"},
+    [h]:{status:"no",pubkey:"demo",hint:"Headphones stand, mechanical keyboard keycaps"},
+    [i]:{hint:"Scented candles, chocolate, a puzzle"}},
+   potluck:{snacks:{by:b,dish:"Chips, salsa and guacamole",mode:"buy"},dessert:{by:c,dish:"Brownies",mode:"make"},drinks:{by:e,dish:"Mulled wine and a mocktail punch",mode:"make"}},
+   assign:{}};
+  const t=x=>D[x.tableId];
+  return{db:{
+    listRows:async x=>({rows:Object.entries(t(x)).map(([id,v])=>({$id:id,...v}))}),
+    getRow:async x=>{const v=t(x)[x.rowId];if(!v)throw{code:404};return{$id:x.rowId,...v}},
+    createRow:async x=>{if(t(x)[x.rowId])throw{code:409};t(x)[x.rowId]={...x.data};return t(x)[x.rowId]},
+    updateRow:async x=>{if(!t(x)[x.rowId])throw{code:404};Object.assign(t(x)[x.rowId],x.data)},
+    upsertRow:async x=>{t(x)[x.rowId]={...(t(x)[x.rowId]||{}),...x.data}},
+    deleteRow:async x=>{delete t(x)[x.rowId]}},
+   rt:{subscribe:async()=>({})},D};
+}
+async function demoOpenDraw(){
+  const people=ALL,res=makeDraw(people,[],[]);
+  for(const p of people)A.D.assign[p]={box:res[p]};
+  A.D.assign.meta={box:JSON.stringify({people,at:Date.now()})};
+}
 (async()=>{
+  if(DEMO){
+    A=demoBackend();await demoOpenDraw();
+    lsSet("xmas26-rules",`${ALL[0]} x ${ALL[1]}\n${ALL[2]} x ${ALL[3]}`);if($("rules")){$("rules").value=lsGet("xmas26-rules");showRules()}
+    await Promise.all([loadGuests(),loadPot()]);await loadAssign();ready=true;renderAll();return;
+  }
   if(!window.Appwrite||ENDPOINT.startsWith("__")){$("potnote").textContent="Live board isn't connected yet.";return}
   const client=new Appwrite.Client().setEndpoint(ENDPOINT).setProject(PROJECT);
   A={db:new Appwrite.TablesDB(client),rt:new Appwrite.Realtime(client)};
