@@ -190,9 +190,9 @@ input,textarea{font:16px Figtree,system-ui,sans-serif;width:100%;padding:12px;bo
         <button type="button" class="linkbtn" id="switchme" style="padding:6px 0">Not you? Switch name</button>
       </div>
       <div class="card">
-        <label for="hint"><b>A hint for your Secret Santa</b> <span class="note">(optional, shown to whoever is gifting you)</span></label>
+        <label for="hint"><b>Your wish list</b> <span class="note">(optional, printed on the chit of whoever draws you)</span></label>
         <textarea id="hint" rows="3" maxlength="300" placeholder="Things you love, sizes, what you'd never want…" style="margin:10px 0"></textarea>
-        <button class="btn" id="savehint">Save hint</button> <span class="note" id="hintmsg"></span>
+        <button class="btn" id="savehint">Save wish list</button> <span class="note" id="hintmsg"></span>
       </div>
     </div>
   </div>
@@ -240,19 +240,34 @@ input,textarea{font:16px Figtree,system-ui,sans-serif;width:100%;padding:12px;bo
 .reveal .big{font-family:Fraunces,serif;font-size:clamp(40px,8vw,60px);font-weight:700;line-height:1;margin:8px 0}
 .reveal .hintbox{background:rgba(255,255,255,.1);border-radius:12px;padding:10px 14px;max-width:40ch;margin-top:10px}
 .rules li{margin-bottom:6px}
+.reveal{position:relative;overflow:hidden;padding:24px 18px}
+.bowlwrap{position:relative;width:min(240px,70%);margin:4px auto 6px}
+.bowlwrap svg{width:100%;height:auto;display:block}
+.flychit{position:absolute;left:50%;top:52%;width:54px;height:34px;margin:-17px 0 0 -27px;background:#fffdf9;border-radius:4px;box-shadow:0 4px 12px rgba(0,0,0,.3);opacity:0}
+.flychit::after{content:"";position:absolute;left:0;right:0;top:50%;border-top:1.5px dashed #d42a3c}
+.flychit.go{animation:rise 1.1s cubic-bezier(.3,.7,.3,1) forwards}
+@keyframes rise{0%{opacity:1;transform:translateY(20px) scale(.5) rotate(0)}55%{opacity:1;transform:translateY(-120px) scale(1.15) rotate(-14deg)}100%{opacity:1;transform:translateY(-60px) scale(1.6) rotate(4deg)}}
+.chit{background:#fffdf9;color:#14231b;border-radius:10px;padding:22px 20px 18px;max-width:360px;width:100%;box-shadow:0 10px 30px rgba(0,0,0,.35);transform:rotate(-1.5deg);text-align:center;position:relative}
+.chit::before{content:"";position:absolute;left:14px;right:14px;top:50%;border-top:1.5px dashed rgba(212,42,60,.35)}
+.chit.open{animation:unfold .55s ease-out both;transform-origin:50% 0}
+@keyframes unfold{from{transform:rotate(-1.5deg) scaleY(.05);opacity:.3}to{transform:rotate(-1.5deg) scaleY(1);opacity:1}}
+.chit .who{font-family:Fraunces,serif;font-size:clamp(36px,9vw,52px);font-weight:700;line-height:1;margin:6px 0 12px;color:#d42a3c;position:relative;background:#fffdf9;display:inline-block;padding:0 8px}
+.chit .wl{position:relative;background:#f4efe6;border-radius:8px;padding:10px 12px;text-align:left;font-size:15px;white-space:pre-wrap;margin:0 0 10px}
+.chit .bud{position:relative;font-weight:700;font-size:15px;color:#0f3a29;background:#fffdf9;display:inline-block;padding:2px 8px}
+.chit small{position:relative;color:#566159;display:block;font-size:13px}
 @media(max-width:700px){.santa{grid-template-columns:1fr}}
 </style>
 <section id="santa">
   <div class="wrap">
     <h2>Secret Santa</h2>
-    <p class="lede">Once RSVPs are in, the host taps one button and the app randomly assigns who gifts whom among everyone marked "I'm in". Couples and housemates never get each other. Nobody, the host included, sees anyone's pairing but their own.</p>
+    <p class="lede">Once RSVPs are in, the host drops one chit per person into the fishbowl. Then you draw your own chit right here. Couples and housemates never get each other, and nobody, the host included, sees anyone's chit but their own.</p>
     <div class="santa">
       <div class="card reveal" id="revealbox"><p>Secret Santas haven't been assigned yet.</p></div>
       <div class="card">
         <h3 style="font-size:22px;margin-bottom:10px">How it works</h3>
         <ul class="rules">
           <li>Tap your name under Who's coming (once is enough, on the phone you'll keep using).</li>
-          <li>Hit reveal to see who you're gifting, and any hint they left.</li>
+          <li>Tap <b>Draw a chit</b> to pull yours from the bowl. It shows who you're gifting, their wish list and the budget.</li>
           <li>Budget: ₹1,000 – ₹1,500. Pick something that feels right for your person within that range.</li>
           <li>Ordering online and worried it won't arrive in time? That's okay. Let your person know, bring a small token to hand them on the day, and give them the proper gift when it arrives.</li>
           <li>Keep it secret until the gift swap on the 19th.</li>
@@ -402,7 +417,7 @@ const SLOTS=[
 ];
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-let A=null,owner=location.hash==="#host",guests={},pot={},meta=null,mineBox=null,me=null,openSlot=null,revealed=false,armed=false,ready=false;
+let A=null,owner=location.hash.startsWith("#host"),guests={},pot={},meta=null,mineBox=null,me=null,openSlot=null,revealed=false,armed=false,ready=false;
 
 const toast=m=>{const t=$("toast");t.textContent=m;t.classList.add("on");clearTimeout(toast.k);toast.k=setTimeout(()=>t.classList.remove("on"),3400)};
 const status=n=>guests[n]?.status||"none";
@@ -411,6 +426,13 @@ const verified=()=>!!me;
 const whoAmI=()=>{const n=lsGet("xmas26-me");return ALL.includes(n)?n:null};
 const lsGet=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
 const lsSet=(k,v)=>{try{localStorage.setItem(k,v);return true}catch(e){return false}};
+/* the host link carries the rules after "#host~": they live in that link and on the host's device, never in the code or database */
+function hostFromHash(){
+  const h=location.hash;owner=h.startsWith("#host");
+  const i=h.indexOf("~");
+  if(owner&&i>0){try{const t=decodeURIComponent(escape(atob(h.slice(i+1).replace(/-/g,"+").replace(/_/g,"/"))));lsSet("xmas26-rules",t);const el=document.getElementById("rules");if(el)el.value=t}catch(e){}history.replaceState(null,"","#host")}
+}
+hostFromHash();
 function errMsg(e){const c=e?.code;if(c===409)return"Someone just took that.";if(c===401||c===403)return"You don't have permission to do that.";if(c===429)return"Too many tries. Wait a minute and try again.";return"Couldn't save. Check your connection and try again."}
 
 /* countdown */
@@ -576,21 +598,49 @@ $("slots").addEventListener("submit",async e=>{
 });
 
 /* santa */
-async function renderSanta(){
-  const box=$("revealbox");
-  if(!meta){box.innerHTML=`<p style="font-size:18px;margin:0">Secret Santas haven't been assigned yet.</p><p class="note" style="color:#cfe3d7">The host will do it once RSVPs are in. Check back here.</p>`;$("drawinfo").textContent="";return}
-  const when=new Date(meta.at).toLocaleDateString(undefined,{day:"numeric",month:"short"});
-  $("drawinfo").textContent=`Assigned on ${when} for ${meta.people.length} people: ${meta.people.join(", ")}.`;
-  if(!me){box.innerHTML=`<p style="font-size:18px;margin:0">Secret Santas are assigned!</p><p style="color:#cfe3d7">Tap your name under Who's coming to see yours.</p>`;return}
-  if(!meta.people.includes(me)){box.innerHTML=`<p style="font-size:18px;margin:0">You're not in this round.</p><p style="color:#cfe3d7">You RSVP'd after Secret Santas were assigned. Ask the host to reassign.</p>`;return}
-  if(!mineBox){box.innerHTML=`<p style="margin:0">Loading your person…</p>`;return}
-  if(!revealed){box.innerHTML=`<p style="margin:0">${esc(me)}, your person is ready.</p><button class="btn" id="rv" style="margin-top:14px">Reveal who I'm gifting</button><p class="note" style="color:#cfe3d7">Make sure nobody's looking at your screen.</p>`;return}
-  let r=null;try{r=await open_(mineBox)}catch(e){}
-  if(!r){box.innerHTML=`<p style="font-size:18px;margin:0">Can't open it on this device.</p><p style="color:#cfe3d7">Your person can only be opened on the phone and browser where you first tapped your name. Switched phones? Ask the host to unlink you and reassign.</p>`;return}
-  const h=guests[r]?.hint;
-  box.innerHTML=`<p style="margin:0">You're gifting</p><div class="big">${esc(r)}</div>${h?`<div class="hintbox"><b>Their hint:</b> ${esc(h)}</div>`:`<p class="note" style="color:#cfe3d7">No hint from them yet. It'll show here if they add one.</p>`}<button class="ghost mini" id="hide" style="margin-top:14px;color:#fff">Hide</button>`;
+const BUDGET="₹1,000 – ₹1,500";
+const CHITC=["#fffdf9","#f6d3d7","#cfe8d9","#f7e3a8","#fffdf9","#f6d3d7","#cfe8d9","#f7e3a8","#fffdf9"];
+function bowlSVG(n){
+  const spots=[[96,170,-18],[140,176,14],[118,152,-6],[78,150,22],[160,150,-24],[104,190,8],[136,196,-12],[120,132,30],[150,124,-8]];
+  const chits=spots.slice(0,Math.max(0,Math.min(n,9))).map(([x,y,a],i)=>`<g transform="translate(${x} ${y}) rotate(${a})"><rect x="-17" y="-10" width="34" height="20" rx="3" fill="${CHITC[i]}" stroke="rgba(0,0,0,.18)"/><line x1="-14" y1="0" x2="14" y2="0" stroke="#d42a3c" stroke-width="1" stroke-dasharray="2 2" opacity=".6"/></g>`).join("");
+  return `<svg viewBox="0 0 240 240" aria-hidden="true"><ellipse cx="120" cy="226" rx="70" ry="8" fill="rgba(0,0,0,.25)"/>
+  <path d="M70 62 C20 92 16 178 58 210 Q120 238 182 210 C224 178 220 92 170 62 Z" fill="rgba(255,255,255,.10)" stroke="rgba(255,255,255,.65)" stroke-width="3"/>
+  ${chits}
+  <path d="M60 100 C46 128 48 166 64 188" fill="none" stroke="rgba(255,255,255,.45)" stroke-width="6" stroke-linecap="round"/>
+  <ellipse cx="120" cy="62" rx="52" ry="11" fill="rgba(15,58,41,.6)" stroke="rgba(255,255,255,.8)" stroke-width="3"/></svg>`;
 }
-$("revealbox").addEventListener("click",e=>{if(e.target.id==="rv"){revealed=true;renderSanta()}if(e.target.id==="hide"){revealed=false;renderSanta()}});
+const drawnHere=()=>me&&lsGet("xmas26-drawn-"+me)===String(meta?.at);
+let drawing=false;
+async function renderSanta(){
+  const box=$("revealbox");if(drawing)return;
+  if(!meta){box.innerHTML=`<div class="bowlwrap">${bowlSVG(0)}</div><p style="font-size:18px;margin:0">The bowl is empty for now.</p><p class="note" style="color:#cfe3d7">The host drops everyone's chits in once RSVPs are in. Check back here.</p>`;$("drawinfo").textContent="";return}
+  const when=new Date(meta.at).toLocaleDateString(undefined,{day:"numeric",month:"short"});
+  const left=meta.people.filter(n=>!guests[n]?.drew).length;
+  $("drawinfo").textContent=`Chits for ${meta.people.length} people went in on ${when}: ${meta.people.join(", ")}.`;
+  const bowl=`<div class="bowlwrap">${bowlSVG(left)}<div class="flychit" id="fly"></div></div><p class="note" style="color:#cfe3d7;margin:0 0 10px">${left} of ${meta.people.length} chits still in the bowl</p>`;
+  if(!me){box.innerHTML=bowl+`<p style="margin:0">Tap your name under Who's coming to draw your chit.</p>`;return}
+  if(!meta.people.includes(me)){box.innerHTML=bowl+`<p style="font-size:18px;margin:0">There's no chit for you in this round.</p><p style="color:#cfe3d7">You said yes after the chits went in. Ask the host to refill the bowl.</p>`;return}
+  if(!mineBox){box.innerHTML=bowl+`<p style="margin:0">Getting the bowl ready…</p>`;return}
+  if(!drawnHere()&&!revealed){box.innerHTML=bowl+`<button class="btn" id="drawchit">Draw a chit</button><p class="note" style="color:#cfe3d7;margin-top:10px">Make sure nobody's looking at your screen.</p>`;return}
+  if(!revealed){box.innerHTML=bowl+`<p style="margin:0 0 10px">${esc(me)}, you've drawn your chit.</p><button class="btn" id="rv">Open my chit</button>`;return}
+  let r=null;try{r=await open_(mineBox)}catch(e){}
+  if(!r){box.innerHTML=`<p style="font-size:18px;margin:0">Can't open your chit on this device.</p><p style="color:#cfe3d7">It only opens on the phone and browser where you first tapped your name. Switched phones? Ask the host to unlink you and refill the bowl.</p>`;return}
+  const h=(guests[r]?.hint||"").trim();
+  box.innerHTML=`<div class="chit open"><small>You're the Secret Santa for</small><div class="who">${esc(r)}</div>${h?`<div class="wl"><b>Their wish list</b>\n${esc(h)}</div>`:`<p class="wl" style="color:#566159">${esc(r)} hasn't written a wish list yet. It'll appear here if they add one.</p>`}<span class="bud">Budget: ${BUDGET}</span></div><button class="ghost mini" id="hide" style="margin-top:16px;color:#fff">Fold it away</button>`;
+}
+$("revealbox").addEventListener("click",async e=>{
+  const id=e.target.id;
+  if(id==="rv"){revealed=true;renderSanta()}
+  if(id==="hide"){revealed=false;renderSanta()}
+  if(id==="drawchit"){
+    e.target.disabled=true;drawing=true;
+    const fly=$("fly"),still=matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if(fly&&!still){fly.classList.add("go");await new Promise(r=>setTimeout(r,1150))}
+    lsSet("xmas26-drawn-"+me,String(meta.at));drawing=false;revealed=true;
+    if(!guests[me]?.drew){A.db.updateRow({...T("guests"),rowId:me,data:{drew:true}}).then(()=>{guests[me]={...guests[me],drew:true};}).catch(()=>{})}
+    renderSanta();
+  }
+});
 
 /* host rules: kept in this browser only */
 function parseRules(txt){
@@ -646,8 +696,9 @@ $("drawbtn").onclick=async()=>{
     for(const g of people)await A.db.upsertRow({...T("assign"),rowId:g,data:{box:await seal(guests[g].pubkey,res[g])}});
     res=null;
     for(const n of meta?.people||[])if(!people.includes(n))await A.db.deleteRow({...T("assign"),rowId:n}).catch(()=>{});
+    for(const g of people)if(guests[g]?.drew)await A.db.updateRow({...T("guests"),rowId:g,data:{drew:false}}).catch(()=>{});
     await A.db.upsertRow({...T("assign"),rowId:"meta",data:{box:JSON.stringify({people,at:Date.now()})}});
-    await loadAssign();renderSanta();toast("Done! Everyone can reveal their person now.");
+    await loadAssign();renderSanta();toast(`All ${people.length} chits are in the bowl. Everyone can draw now.`);
   }catch(err){toast(err?.msg||errMsg(err))}
   btn.disabled=false;renderHost();
 };
@@ -666,7 +717,7 @@ $("ics").onclick=()=>{
 /* plane: hold still if motion is reduced */
 if(matchMedia("(prefers-reduced-motion: reduce)").matches){const f=$("fly"),rt=$("route"),p=rt.getPointAtLength(rt.getTotalLength()*.55);f.remove();$("plane").setAttribute("transform",`translate(${p.x} ${p.y}) rotate(-120)`)}
 
-addEventListener("hashchange",()=>{owner=location.hash==="#host";renderHost();if(owner)$("host").scrollIntoView({behavior:"smooth"})});
+addEventListener("hashchange",()=>{hostFromHash();showRules();renderHost();if(owner)$("host").scrollIntoView({behavior:"smooth"})});
 function renderAll(){renderNames();renderPot();renderSanta();renderHost()}
 renderAll();
 
